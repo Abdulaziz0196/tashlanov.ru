@@ -75,6 +75,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
 td,th{padding:4px 8px;text-align:left}th{color:#9fb0d0;font-weight:600}
 tr.b td:first-child{color:#7db6ff}tr.r td:first-child{color:#ff9a75}tr.me td{font-weight:900;background:#ffffff10}
 input[type=range]{width:100%}
+.lab{flex:1;min-width:120px;display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#9fb0d0}
 .inp{flex:1;min-width:110px;padding:12px;border-radius:12px;border:2px solid #ffffff22;background:#0c1322;color:#fff;font-size:15px;font-weight:700;-webkit-user-select:text;user-select:text;text-transform:none}
 #room:empty{display:none}
 [hidden]{display:none!important}
@@ -116,7 +117,7 @@ input[type=range]{width:100%}
 </div>
 
 <div class="ov show" id="menu"><div class="panel">
-  <h1>ARENA <b>JANG</b> <small style="font-size:13px;color:#9fb0d0">v1.5</small></h1>
+  <h1>ARENA <b>JANG</b> <small style="font-size:13px;color:#9fb0d0">v1.6</small></h1>
   <p class="sub">5 ga 5 jamoaviy otishma • haqiqiy qurollar • shahar xaritasi • telefon uchun</p>
   <h2>Rejim</h2>
   <div class="row" id="optMode"><div class="opt sel" data-v="0">👥 Jamoaviy jang</div><div class="opt" data-v="1">💀 1 v 99 (yolg‘iz)</div></div>
@@ -126,12 +127,13 @@ input[type=range]{width:100%}
   <div class="row" id="optTeam"><div class="opt sel" data-v="0">🔵 Ko‘k jamoa</div><div class="opt" data-v="1">🔴 Qizil jamoa</div></div>
   <h2>Qiyinlik</h2>
   <div class="row" id="optDiff"><div class="opt" data-v="0">Oson</div><div class="opt sel" data-v="1">O‘rta</div><div class="opt" data-v="2">Qiyin</div></div>
-  <h2>O‘yinchilar</h2>
-  <div class="row" id="optSize"><div class="opt" data-v="3">3 v 3</div><div class="opt sel" data-v="5">5 v 5</div><div class="opt" data-v="7">7 v 7</div></div>
+  <h2>Nechiga nechi (xohlagancha, 1–32)</h2>
+  <div class="row"><label class="lab">Mening jamoam<input class="inp" id="szA" type="number" min="1" max="32" value="5" inputmode="numeric"></label><label class="lab">Dushman jamoa<input class="inp" id="szB" type="number" min="1" max="32" value="5" inputmode="numeric"></label></div>
   <h2>Grafika</h2>
   <div class="row" id="optGfx"><div class="opt sel" data-v="0">Avto</div><div class="opt" data-v="1">Past (kuchsiz telefon)</div><div class="opt" data-v="2">Yuqori</div></div>
   <h2>Onlayn — do‘stlar bilan</h2>
   <div class="row"><input class="inp" id="pname" maxlength="12" placeholder="Ismingiz"><div class="opt" id="hostBtn">🌐 Xona ochish</div></div>
+  <div class="row" style="margin-top:8px" id="optSide"><div class="opt sel" data-v="0">Avto jamoa</div><div class="opt" data-v="1">Xona egasi bilan</div><div class="opt" data-v="2">Xona egasiga qarshi</div></div>
   <div class="row" style="margin-top:8px"><input class="inp" id="code" maxlength="5" placeholder="Xona kodi" autocapitalize="characters"><div class="opt" id="joinBtn">Qo‘shilish</div></div>
   <p class="sub" id="netMsg" style="color:#ffd24a"></p>
   <div class="go" id="start">▶ O‘YINNI BOSHLASH</div>
@@ -152,6 +154,9 @@ input[type=range]{width:100%}
   <div class="row"><div class="opt" data-gy="on">📱 Giroskop</div><div class="opt" id="gyInv">Teskari</div></div>
   <input type="range" id="gsens" min="0.3" max="3" step="0.1" value="1">
   <p class="sub" id="gyMsg" style="color:#ffd24a"></p>
+  <div id="inviteBox" hidden><h2>Do‘stlarni taklif qilish</h2>
+    <div class="row"><div class="opt" id="inviteBtn">📨 Taklif havolasini yuborish</div></div>
+    <p class="sub" id="inviteTxt" style="-webkit-user-select:text;user-select:text;word-break:break-all"></p></div>
   <h2>Qarash sezgirligi</h2>
   <input type="range" id="sens" min="0.3" max="3" step="0.1" value="1">
   <div class="go" id="resume">DAVOM ETISH</div>
@@ -251,7 +256,7 @@ const MAP1=[
 let MAP=MAP0;
 const MW=MAP[0].length,MH=MAP.length;
 const cellBox=new Array(MW*MH).fill(null),boxes=[],spawns=[[],[]],freeCells=[];
-function parseMap(){cellBox.fill(null);boxes.length=0;spawns[0].length=0;spawns[1].length=0;freeCells.length=0;
+function parseMap(){spawnCache={};cellBox.fill(null);boxes.length=0;spawns[0].length=0;spawns[1].length=0;freeCells.length=0;
 for(let z=0;z<MH;z++){
   if(MAP[z].length!==MW)throw new Error('map row '+z);
   for(let x=0;x<MW;x++){
@@ -703,7 +708,7 @@ function buildSoldier(team){
   g.userData={legL,legR,gunH,mf,gun:null};scene.add(g);return g;
 }
 function setBotGun(e){const u=e.mesh.userData;if(u.gun)u.gunH.remove(u.gun);const def=e.slot==='nade'?null:e.inv[e.slot].def;
-  u.gun=buildGun(def,true);u.gunH.add(u.gun);u.mf.position.set(0,.03,-(u.gun.userData.len+.1));}
+  u.gun=buildGun(def,!e.lite);u.gunH.add(u.gun);u.mf.position.set(0,.03,-(u.gun.userData.len+.1));}
 let vmL=null,vmMag=null,vmP={S:[0,0,0],W:[0,0,0],D:[0,0,0],B:[0,0,0]};
 function makeHand(sg){ // musht: kaft orqasi sg tomonda, barmoqlar oldinda (-z)
   const g=new THREE.Group(),sk=M.skin,cap=(r,l)=>new THREE.Mesh(new THREE.CapsuleGeometry(r,l,2,6),sk);
@@ -944,7 +949,7 @@ function sBoom(pos,he){if(!AC)return;const w=where(pos),t=AC.currentTime+w.d/343
 /* ---------- O‘yin holati ---------- */
 const NAMES=["Bobur","Jasur","Sardor","Otabek","Dilshod","Aziz","Rustam","Sherzod","Farrux","Ulug‘bek","Timur","Javlon","Anvar","Shoxrux","Bekzod","Islom"];
 const DIFFS=[{react:.75,err:.075,hs:.03},{react:.45,err:.048,hs:.08},{react:.26,err:.03,hs:.16}];
-const G={state:'menu',phase:'freeze',t:0,roundT:0,round:0,score:[0,0],paused:false,diff:1,size:5,team:0,gfx:0,map:0,mode:0,spawned:0,winRounds:8,sens:1};
+const G={state:'menu',phase:'freeze',t:0,roundT:0,round:0,score:[0,0],paused:false,diff:1,size:5,sizeA:5,sizeB:5,team:0,gfx:0,map:0,mode:0,spawned:0,winRounds:8,sens:1};
 let ents=[],P=null;
 const input={mx:0,my:0,fire:false,jump:false,scope:false,crouch:false};
 function newWeapon(id){const d=WD[id];return{def:d,mag:d.mag||0,res:d.res||0};}
@@ -965,11 +970,18 @@ function startMatch(){
   if(NET.mode)G.mode=0;if(G.mode===1)G.team=0;
   P=newEnt(G.team,true,"Siz");ents.push(P);
   if(G.mode===1){for(let i=0;i<HORDE_N;i++){const b=newEnt(1,false,pick(NAMES));b.mesh=buildSoldier(1);ents.push(b);}G.spawned=HORDE_N;}
-  else for(let t=0;t<2;t++)for(let i=0;i<G.size;i++){if(t===G.team&&i===0)continue;
+  else for(let t=0;t<2;t++)for(let i=0;i<(t===G.team?G.sizeA:G.sizeB);i++){if(t===G.team&&i===0)continue;
     const b=newEnt(t,false,names.pop()||'Bot');b.mesh=buildSoldier(t);ents.push(b);}
   for(const c of NET.conns){c.ent=null;hostAssign(c);}
+  const many=ents.length>18;for(const e of ents)if(e.mesh){e.lite=many;if(many)e.mesh.traverse(o=>{o.castShadow=false;});}
   $('feed').innerHTML='';startRound();
 }
+var spawnCache={};
+function spawnSlots(team){const key=loadedMap+'_'+team;if(spawnCache[key])return spawnCache[key];
+  const seen=new Set(),q=[],out=[];for(const c of spawns[team]){seen.add(c[0]+c[1]*MW);q.push(c);}
+  for(let i=0;i<q.length&&out.length<36;i++){const[x,z]=q[i],w=cellC(x,z);out.push([w[0]-.9,w[1]-.6],[w[0]+.9,w[1]+.6]);
+    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz,k=nx+nz*MW;if(!solid(nx,nz)&&!seen.has(k)){seen.add(k);q.push([nx,nz]);}}}
+  return spawnCache[key]=out;}
 const HORDE_N=12,HORDE_T=99;
 function hordeSpawn(e){ // o‘yinchidan uzoqroq joyda paydo bo‘ladi
   let c=null;for(let i=0;i<40;i++){const q=pick(freeCells),w=cellC(q[0],q[1]);if(Math.hypot(w[0]-P.pos.x,w[1]-P.pos.z)>26){c=w;break;}}
@@ -987,8 +999,8 @@ function startRound(){
     if(!e.alive){e.inv.pri=null;e.inv.sec=newWeapon('p1');e.inv.nade.he=e.inv.nade.flash=0;e.armor=0;e.helmet=false;e.slot='sec';}
     else for(const s of['pri','sec']){const w=e.inv[s];if(w){w.mag=w.def.mag;w.res=w.def.res;}}
     e.alive=true;e.hp=100;e.vy=0;e.reloadT=0;e.fireCd=0;e.punch=0;e.blind=0;e.tgt=null;e.sees=false;e.lastSeen=null;e.path=null;e.goal=null;e.hgt=1.75;
-    const sp=spawns[e.team],base=sp[cnt[e.team]%sp.length],k=(cnt[e.team]/sp.length)|0;cnt[e.team]++;
-    const c=cellC(base[0],base[1]);e.pos.set(c[0]+k*1.2-(k?.6:0),0,c[1]+k*1.2-(k?.6:0));
+    const sl=spawnSlots(e.team),sq=sl[cnt[e.team]++%sl.length];
+    e.pos.set(sq[0],0,sq[1]);
     e.yaw=Math.atan2(-(MW*CS/2-e.pos.x),-(MH*CS/2-e.pos.z));e.pitch=0;
     e.npos=null;if(!e.isPlayer){if(e.net)e.seq=++NET.seqC;else botBuy(e);e.mesh.visible=true;e.mesh.rotation.set(0,e.yaw,0);e.mesh.position.copy(e.pos);setBotGun(e);}
   }
@@ -1049,7 +1061,7 @@ function aimAssist(){ // nishon yaqinidagi ko‘rinib turgan dushman boshiga
 }
 
 /* ---------- Onlayn (PeerJS; hamma hisob-kitob xona egasida) ---------- */
-const NET={mode:null,peer:null,conns:[],host:null,code:'',sendT:0,seq:-1,seqC:0,name:'O‘yinchi'};
+const NET={side:0,mode:null,peer:null,conns:[],host:null,code:'',sendT:0,seq:-1,seqC:0,name:'O‘yinchi'};
 const r2=x=>Math.round(x*100)/100;
 const wid=e=>e.slot==='nade'?'nade':e.inv[e.slot]?e.inv[e.slot].def.id:'knife';
 function netEv(ev,conn){if(NET.mode!=='host')return;if(conn)(conn.ev=conn.ev||[]).push(ev);else for(const c of NET.conns)(c.ev=c.ev||[]).push(ev);}
@@ -1074,13 +1086,13 @@ function hostOpen(cb){loadPeer(()=>{try{
   p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();hostOpen(cb);}else if(NET.mode!=='host')netErr(e);});
  }catch(e){netErr({type:'browser-incompatible'});}});}
 function hostAssign(c){
-  const hum=t=>ents.filter(e=>e.team===t&&(e.isPlayer||e.net)).length,t=hum(0)<=hum(1)?0:1;
+  const hum=t=>ents.filter(e=>e.team===t&&(e.isPlayer||e.net)).length,t=c.side===1?P.team:c.side===2?1-P.team:hum(0)<=hum(1)?0:1;
   const e=ents.find(e=>e.team===t&&!e.isPlayer&&!e.net)||ents.find(e=>!e.isPlayer&&!e.net);if(!e)return false;
   e.net=c;c.ent=e;e.name=c.pname||'Mehmon';e.seq=++NET.seqC;e.npos=null;e.tgt=null;e.sees=false;return true;}
-function hostDrop(c){NET.conns=NET.conns.filter(x=>x!==c);if(c.ent&&c.ent.net===c){c.ent.net=null;c.ent.name+=' (bot)';c.ent.path=null;}c.ent=null;}
+function hostDrop(c){NET.conns=NET.conns.filter(x=>x!==c);if(c.ent&&c.ent.net===c){say('🌐 '+c.pname+' chiqib ketdi',2.5);c.ent.net=null;c.ent.name+=' (bot)';c.ent.path=null;}c.ent=null;}
 function hostMsg(c,d){
-  if(d.t==='join'){c.pname=String(d.name||'Mehmon').replace(/[<>&]/g,'').slice(0,12)||'Mehmon';
-    if(G.state==='play'&&hostAssign(c))c.send({t:'hi',map:G.map});else c.send({t:'full'});return;}
+  if(d.t==='join'){c.pname=String(d.name||'Mehmon').replace(/[<>&]/g,'').slice(0,12)||'Mehmon';c.side=d.side|0;
+    if(G.state==='play'&&hostAssign(c)){c.send({t:'hi',map:G.map});say('🌐 '+c.pname+' qo‘shildi',2.5);}else c.send({t:'full'});return;}
   const e=c.ent;if(!e||e.net!==c)return;
   if(d.t==='s'){if(d.q!==e.seq||!e.alive)return;e.npos=d.p;e.yaw=+d.y||0;e.pitch=+d.x||0;e.hgt=clamp(+d.h||1.75,1.2,1.75);
     if(d.w!==wid(e)){const s=d.w==='nade'?'nade':d.w==='knife'?'knife':e.inv.pri&&e.inv.pri.def.id===d.w?'pri':e.inv.sec.def.id===d.w?'sec':null;if(s){e.slot=s;setBotGun(e);}}}
@@ -1106,7 +1118,7 @@ function updateNetEnt(e,dt){e.fireCd-=dt;if(e.flashT>0){e.flashT-=dt;if(e.flashT
   let mv=false;if(e.npos){const k=Math.min(1,dt*14),dx=e.npos[0]-e.pos.x,dz=e.npos[2]-e.pos.z;mv=Math.hypot(dx,dz)>.04;e.pos.x+=dx*k;e.pos.y+=(e.npos[1]-e.pos.y)*k;e.pos.z+=dz*k;}
   e.mvf=mv?1:0;if(mv)e.walk+=dt*9;else e.walk=0;const u=e.mesh.userData,sw=mv?Math.sin(e.walk)*.7:0;u.legL.rotation.x=sw;u.legR.rotation.x=-sw;e.mesh.position.copy(e.pos);e.mesh.rotation.y=e.yaw;}
 function hostSend(dt){NET.sendT-=dt;if(NET.sendT>0||!NET.conns.length)return;NET.sendT=.075;
-  const E=ents.map(e=>[r2(e.pos.x),r2(e.pos.y),r2(e.pos.z),r2(e.yaw),Math.ceil(e.hp),e.alive?1:0,wid(e),e.kills,e.deaths,e.team,e.name,e.isPlayer?(Math.hypot(input.mx,input.my)>.1?1:0):e.mvf||0]);
+  const E=ents.map(e=>[r2(e.pos.x),r2(e.pos.y),r2(e.pos.z),r2(e.yaw),Math.ceil(e.hp),e.alive?1:0,wid(e),e.kills,e.deaths,e.team,e.name,e.isPlayer?(Math.hypot(input.mx,input.my)>.1?1:0):e.mvf||0,e.isPlayer||e.net?1:0]);
   for(const c of NET.conns){const e=c.ent;if(!e||!c.open)continue;
     c.send({t:'w',ph:G.phase,gt:r2(G.t),rt:r2(G.roundT),rd:G.round,sc:G.score,e:E,me:ents.indexOf(e),q:e.seq,m:e.money,a:Math.ceil(e.armor),hm:e.helmet?1:0,
       iv:[e.inv.pri?e.inv.pri.def.id:0,e.inv.sec.def.id,e.inv.nade.he,e.inv.nade.flash],ev:c.ev||[]});c.ev=[];}}
@@ -1114,7 +1126,7 @@ function hostSend(dt){NET.sendT-=dt;if(NET.sendT>0||!NET.conns.length)return;NET
 function clientJoin(code){loadPeer(()=>{try{
   const p=NET.peer=new Peer();
   p.on('open',()=>{const c=NET.host=p.connect(PID+code,{reliable:true});
-    c.on('open',()=>c.send({t:'join',name:NET.name}));c.on('data',d=>{try{clientMsg(d);}catch(e){console.error(e);}});c.on('close',()=>{netMsg('Xona yopildi.');netQuit();});});
+    c.on('open',()=>c.send({t:'join',name:NET.name,side:NET.side}));c.on('data',d=>{try{clientMsg(d);}catch(e){console.error(e);}});c.on('close',()=>{netMsg('Xona yopildi.');netQuit();});});
   p.on('error',netErr);
  }catch(e){netErr({type:'browser-incompatible'});}});}
 function clientMsg(d){
@@ -1129,7 +1141,7 @@ function clientWorld(d){
     ents.forEach(e=>e.mesh&&scene.remove(e.mesh));
     ents=d.e.map((a,i)=>{const e=newEnt(a[9],i===d.me,a[10]);if(i!==d.me){e.mesh=buildSoldier(a[9]);e.wid=null;}e.pos.set(a[0],a[1],a[2]);e.tpos=V(a[0],a[1],a[2]);e.tyaw=a[3];e.yaw=a[3];return e;});
     P=ents[d.me];G.team=P.team;NET.seq=-1;setVM();buildSlots();}
-  d.e.forEach((a,i)=>{const e=ents[i],was=e.alive;e.name=a[10];e.kills=a[7];e.deaths=a[8];e.alive=!!a[5];e.hp=a[4];
+  d.e.forEach((a,i)=>{const e=ents[i],was=e.alive;e.name=a[10];e.hum=a[12];e.kills=a[7];e.deaths=a[8];e.alive=!!a[5];e.hp=a[4];
     if(e===P){if(was&&!e.alive)input.scope=false;return;}
     e.tpos.set(a[0],a[1],a[2]);e.tyaw=a[3];e.mvf=a[11];
     if(e.wid!==a[6]){e.wid=a[6];if(a[6]==='nade')e.slot='nade';else{const def=WD[a[6]]||WD.knife;e.slot=def.cat==='knife'?'knife':def.cat==='pistol'?'sec':'pri';e.inv[e.slot]=newWeapon(def.id);}setBotGun(e);}
@@ -1505,7 +1517,7 @@ function buy(id){
 function showBoard(){
   let h='<table><tr><th>O‘yinchi</th><th>O‘ldirdi</th><th>O‘ldi</th><th>$</th></tr>';
   for(const t of[0,1]){h+=`<tr><th colspan="4">${t?'🔴 Qizil':'🔵 Ko‘k'} — ${G.score[t]}</th></tr>`;
-    for(const e of ents.filter(e=>e.team===t).sort((a,b)=>b.kills-a.kills))h+=`<tr class="${t?'r':'b'} ${e.isPlayer?'me':''}"><td>${e.name}</td><td>${e.kills}</td><td>${e.deaths}</td><td>${e.money}</td></tr>`;}
+    for(const e of ents.filter(e=>e.team===t).sort((a,b)=>b.kills-a.kills))h+=`<tr class="${t?'r':'b'} ${e.isPlayer?'me':''}"><td>${e.name}${(NET.mode==='host'&&(e.isPlayer||e.net))||e.hum?' 🌐':''}</td><td>${e.kills}</td><td>${e.deaths}</td><td>${e.money}</td></tr>`;}
   $('board').innerHTML=h+'</table>';
 }
 
@@ -1588,10 +1600,11 @@ function gyroSet(on){GY.on=on;document.querySelectorAll('[data-gy="on"]').forEac
 /* ---------- Menyular ---------- */
 function opts(id,cb){const el=$(id);el.addEventListener('click',e=>{const o=e.target.closest('.opt');if(!o)return;
   el.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));o.classList.add('sel');cb(+o.dataset.v);});}
-opts('optTeam',v=>G.team=v);opts('optDiff',v=>G.diff=v);opts('optSize',v=>G.size=v);opts('optGfx',v=>G.gfx=v);opts('optMap',v=>G.map=v);opts('optMode',v=>G.mode=v);
+opts('optTeam',v=>G.team=v);opts('optDiff',v=>G.diff=v);opts('optGfx',v=>G.gfx=v);opts('optSide',v=>NET.side=v);opts('optMap',v=>G.map=v);opts('optMode',v=>G.mode=v);
 function goFull(){try{const el=document.documentElement,p=(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);
     if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});}catch(e){}}
-function begin(){$('menu').classList.remove('show');if(loadedMap!==G.map)loadMap(G.map);applyGfx();startMatch();}
+function begin(){const rd=id=>clamp(parseInt($(id).value)||5,1,32);G.sizeA=rd('szA');G.sizeB=rd('szB');$('szA').value=G.sizeA;$('szB').value=G.sizeB;try{localStorage.setItem('aj_sz',G.sizeA+','+G.sizeB)}catch(e){}
+  $('menu').classList.remove('show');if(loadedMap!==G.map)loadMap(G.map);applyGfx();startMatch();}
 function myName(){NET.name=($('pname').value.trim()||'O‘yinchi').replace(/[<>&]/g,'').slice(0,12);try{localStorage.setItem('aj_name',NET.name)}catch(e){}}
 $('start').addEventListener('click',()=>{initAudio();goFull();netQuit();begin();});
 $('hostBtn').addEventListener('click',()=>{initAudio();myName();netQuit();G.mode=0;hostOpen(()=>{goFull();begin();P.name=NET.name;});});
@@ -1604,12 +1617,19 @@ $('con').addEventListener('input',e=>{if(e.target.value.trim().toLowerCase()==='
 document.querySelectorAll('[data-gy="on"]').forEach(o=>o.addEventListener('click',()=>gyroSet(!GY.on)));
 $('gyInv').addEventListener('click',e=>{GY.inv=!GY.inv;e.currentTarget.classList.toggle('sel',GY.inv);});
 $('gsens').addEventListener('input',e=>{GY.sens=+e.target.value;});
+$('inviteBtn').addEventListener('click',()=>{const url=inviteUrl(),text='Arena Jang — men bilan o‘yna! Xona kodi: '+NET.code;
+  const copied=()=>{$('inviteBtn').textContent='✅ Havola nusxalandi';setTimeout(()=>{$('inviteBtn').textContent='📨 Taklif havolasini yuborish';},2000);};
+  try{if(navigator.share){navigator.share({title:'Arena Jang',text,url}).catch(()=>{});return;}}catch(e){}
+  try{navigator.clipboard.writeText(text+' '+url).then(copied).catch(()=>{});}catch(e){}});
+try{const rm=new URLSearchParams(location.search).get('room');if(rm){$('code').value=rm.toUpperCase().slice(0,5);netMsg('Sizni xonaga taklif qilishdi. Ismingizni yozib, «Qo‘shilish»ni bosing.');setTimeout(()=>$('joinBtn').scrollIntoView({block:'center'}),300);}
+  const sz=(localStorage.getItem('aj_sz')||'').split(',');if(sz.length===2){$('szA').value=sz[0];$('szB').value=sz[1];}}catch(e){}
 $('cheats').addEventListener('click',e=>{const o=e.target.closest('.opt');if(!o)return;const k=o.dataset.c;CH[k]=!CH[k];o.classList.toggle('sel',CH[k]);});
 function openBuy(){if(!canBuy())return;input.fire=false;input.mx=input.my=0;renderShop();$('buy').classList.add('show');exitLock();}
 function closeBuy(){$('buy').classList.remove('show');}
 $('buyClose').addEventListener('click',closeBuy);
 $('shop').addEventListener('click',e=>{const it=e.target.closest('[data-buy]');if(it)buy(it.dataset.buy);});
-function openPause(){if(G.state!=='play')return;G.paused=!NET.mode;input.fire=false;input.mx=input.my=0;$('pTitle').textContent=NET.mode?'MENYU (o‘yin davom etmoqda)':'PAUZA';$('resume').textContent='DAVOM ETISH';showBoard();$('pause').classList.add('show');exitLock();}
+function inviteUrl(){return location.origin+location.pathname+'?room='+NET.code;}
+function openPause(){if(G.state!=='play')return;$('inviteBox').hidden=NET.mode!=='host';if(NET.mode==='host')$('inviteTxt').textContent='Kod: '+NET.code+' • '+inviteUrl()+' • Xonada: '+(NET.conns.length+1)+' kishi';G.paused=!NET.mode;input.fire=false;input.mx=input.my=0;$('pTitle').textContent=NET.mode?'MENYU (o‘yin davom etmoqda)':'PAUZA';$('resume').textContent='DAVOM ETISH';showBoard();$('pause').classList.add('show');exitLock();}
 $('resume').addEventListener('click',()=>{$('pause').classList.remove('show');if(G.state==='over')startMatch();else{G.paused=false;last=performance.now();}});
 $('quit').addEventListener('click',()=>{netQuit();$('pause').classList.remove('show');$('buy').classList.remove('show');G.state='menu';G.paused=false;$('menu').classList.add('show');});
 try{const s=+localStorage.getItem('aj_sens');if(s>0){G.sens=s;$('sens').value=s;}}catch(e){}
