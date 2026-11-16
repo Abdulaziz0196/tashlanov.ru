@@ -7,5 +7,5 @@ Raundlar, do‘kon, haqiqiy qurollar, shahar xaritasi, granatalar, botlar, senso
 ### Manbalar (v1.2)
 
 - Otish yozuvlari: Vincent Sevedge, "Gunshot Sounds" (CC BY 3.0) — https://opengameart.org/content/gunshot-sounds
-- AK-47 modeli: Quaternius, "Ultimate Gun Pack" (CC0) — https://opengameart.org/content/low-poly-guns-pack
+- Qurol modellari: Quaternius, "Ultimate Gun Pack" (CC0) — https://opengameart.org/content/low-poly-guns-pack
 - three.js (MIT)
