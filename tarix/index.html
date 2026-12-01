@@ -2,7 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#04030c">
 <title>Yer Tarixi — Yer yaralishidan kelajakkacha</title>
 <meta name="description" content="Yer Tarixi — Yer yaralishidan dinozavrlar, odamlar, texnologiyalar va kelajakkacha bo‘lgan yo‘lni o‘ynab o‘ting. 3D Yer, 22 ta davr, avtomatik saqlash.">
@@ -12,20 +12,20 @@
 @font-face{font-family:SG;src:url(../lenta/SpaceGrotesk-2.woff2) format("woff2");font-weight:500 700;font-display:swap}
 :root{--bg:#04030c;--tx:#f4f3ff;--mu:#9b97c4;--ac:#ffc94d;--ac2:#f7a70b;--tl:#38e8ff;--pk:#ff4fd8;--ok:#4ade80;--card:rgba(20,15,44,.82);--line:rgba(255,255,255,.12);--e:cubic-bezier(.2,.8,.2,1);--sheet:46vh}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-html,body{height:100%;background:var(--bg);color:var(--tx);overflow:hidden;font:600 14px/1.4 SG,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+html,body{position:fixed;inset:0;width:100%;height:100%;background:var(--bg);color:var(--tx);overflow:hidden;font:600 14px/1.4 SG,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 [hidden]{display:none!important}
 .g{font-family:AB,SG,sans-serif;letter-spacing:-.01em}
 
-#ui{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr var(--sheet);pointer-events:none;padding-top:env(safe-area-inset-top)}
-#ui>*{pointer-events:auto}
+#ui{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr var(--sheet);pointer-events:none;padding-top:env(safe-area-inset-top)}
+#ui>*{pointer-events:auto;min-width:0}
 #top{padding:10px max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;pointer-events:none}
 #top>*{pointer-events:auto}
 .hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .en{display:flex;align-items:baseline;gap:8px}
 .en .bolt{font-size:22px}
-#en{font:400 clamp(30px,9vw,44px)/1 AB,sans-serif;text-shadow:0 0 20px rgba(255,201,77,.45);font-variant-numeric:tabular-nums}
+#en{font:400 clamp(30px,9vw,44px)/1 AB,sans-serif;text-shadow:0 0 20px rgba(255,201,77,.45),0 2px 8px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.9);font-variant-numeric:tabular-nums}
 #pps{color:var(--mu);font-size:13px}
 #pps b{color:var(--tl)}
 .era{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -80,14 +80,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .tg{width:48px;height:28px;border-radius:20px;background:rgba(255,255,255,.18);position:relative;flex:none}
 .tg::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s var(--e)}
 .tg.on{background:var(--ac2)}.tg.on::after{transform:translateX(20px)}
-textarea{width:100%;height:70px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--tx);padding:10px;font:12px ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text;resize:none;margin-top:8px}
+textarea{width:100%;height:70px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--tx);padding:10px;font:16px ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text;resize:none;margin-top:8px}
 
 /* ---------- effektlar ---------- */
 .fl{position:fixed;z-index:20;pointer-events:none;font:400 20px AB,sans-serif;color:var(--ac);text-shadow:0 0 12px rgba(255,201,77,.7),0 2px 0 rgba(0,0,0,.5);animation:rise .9s ease-out forwards;white-space:nowrap}
 @keyframes rise{from{transform:translate(-50%,0) scale(.8);opacity:1}to{transform:translate(-50%,-70px) scale(1.15);opacity:0}}
-.met{position:fixed;z-index:15;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ffb36b 40%,#ff5a2a 75%);box-shadow:0 0 22px 6px rgba(255,120,60,.8),-26px -26px 30px 2px rgba(255,150,80,.35);animation:fall 7s linear forwards;cursor:pointer}
+.met{position:absolute;pointer-events:auto;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ffb36b 40%,#ff5a2a 75%);box-shadow:0 0 22px 6px rgba(255,120,60,.8),-26px -26px 30px 2px rgba(255,150,80,.35);animation:fall 7s linear forwards;cursor:pointer}
 .met::after{content:"";position:absolute;right:30px;bottom:30px;width:90px;height:8px;border-radius:9px;background:linear-gradient(90deg,transparent,rgba(255,170,100,.7));transform:rotate(-45deg);transform-origin:right center}
 @keyframes fall{from{transform:translate(0,0)}to{transform:translate(-70vw,95vh)}}
+#metL{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:15}
+#zoomUI{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:3}
+#zoomUI button{width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line);font:700 22px SG,sans-serif;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#zoomUI button:active{transform:scale(.92)}
+#scaleLbl{position:absolute;left:14px;top:8px;font-size:12px;color:var(--tl);letter-spacing:.1em;text-transform:uppercase;pointer-events:none;text-shadow:0 1px 6px #000}
 #flash{position:fixed;inset:0;z-index:40;background:#fff;opacity:0;pointer-events:none}
 #flash.on{opacity:.95;transition:none}#flash.off{transition:opacity 1.1s}
 body.shake #stage,body.shake canvas#c{animation:shake .8s}
@@ -128,7 +133,7 @@ body.shake #stage,body.shake canvas#c{animation:shake .8s}
     <div class="hrow"><div><div class="en"><span class="bolt">⚡</span><span id="en">0</span></div><div id="pps"></div></div></div>
     <div class="era"><div class="ico" id="eIco">🌋</div><div class="tt"><b id="eName"></b><small id="eWhen"></small><div class="bar"><i id="eBar"></i></div></div><button id="eBtn" hidden>Davr ▶</button></div>
   </div>
-  <div id="stage"><div id="hint">YERNI BOSING — ENERGIYA YIG‘ING</div></div>
+  <div id="stage"><div id="scaleLbl"></div><div id="zoomUI"><button id="zIn" aria-label="Yaqinlashtirish">+</button><button id="zOut" aria-label="Uzoqlashtirish">−</button></div><div id="hint">YERNI BOSING · IKKI BARMOQ BILAN YAQINLASHTIRING</div></div>
   <section id="sheet">
     <div class="grab" id="grab"><i></i></div>
     <nav class="tabs"><button data-p="up" class="on">Yaxshilash</button><button data-p="hist">Tarix</button><button data-p="set">Sozlama</button></nav>
@@ -146,7 +151,7 @@ body.shake #stage,body.shake canvas#c{animation:shake .8s}
     </div>
   </section>
 </div>
-<div id="flash"></div>
+<div id="flash"></div><div id="metL"></div>
 <div id="modal"><div class="card"><div class="big" id="mIco"></div><h2 id="mName"></h2><div class="wh" id="mWhen"></div><p id="mStory"></p><div class="fc"><b>BILASIZMI?</b><span id="mFact"></span></div><button class="go" id="mGo">Davom etish</button></div></div>
 <div id="toast"></div>
 <div id="boot"><div><h1>YER<br>TARIXI</h1><p id="bootP">YER YARATILMOQDA…</p></div></div>
@@ -185,7 +190,13 @@ var ERAS = [
  { i: '💻', n: 'Kompyuter va internet', w: '1970–2000-yillar', s: 'Kompyuterlar va internet butun dunyoni bitta tarmoqqa ulashdi. Axborot bir lahzada yetib boradigan bo‘ldi.', f: 'Dunyodagi birinchi veb-sayt 1991-yilda ishga tushgan.', b: [['💻', 'Kompyuterlar', 'Hisoblash tezlashadi'], ['🌐', 'Internet tarmog‘i', 'Hamma bir-biriga ulangan'], ['📱', 'Smartfonlar', 'Dunyo cho‘ntakda']] },
  { i: '🤖', n: 'Sun’iy intellekt asri', w: 'Bugungi kun', s: 'Mashinalar o‘rganishni boshladi. Sun’iy intellekt yozadi, tarjima qiladi va rasm chizadi.', f: 'Hozirgi sun’iy intellekt tizimlari milliardlab so‘zdan iborat matnlardan o‘rganadi.', b: [['🏢', 'Ma’lumot markazlari', 'Hisoblash quvvati'], ['🧠', 'Neyron tarmoqlar', 'Mashina o‘rganadi'], ['🦾', 'Robotlar', 'Mehnatni yengillashtiradi']] },
  { i: '🚀', n: 'Kosmik davr', w: 'Yaqin kelajak', s: 'Insoniyat Quyosh tizimiga tarqaldi: Oy va Mars bazalari, orbitadagi shaharlar.', f: 'Mars Yerdan taxminan 55 mln dan 400 mln km gacha uzoqlikda, yo‘l bir necha oy oladi.', b: [['🛰️', 'Orbital stansiyalar', 'Kosmosdagi uylar'], ['🔴', 'Mars shaharlari', 'Ikkinchi sayyora'], ['⚛️', 'Termoyadro energiyasi', 'Yulduz kuchi yerda']] },
- { i: '✨', n: 'Yulduzlar sari', w: 'Uzoq kelajak', s: 'Yulduzlararo kemalar va Quyosh energiyasini yig‘uvchi ulkan inshootlar. Bu o‘yinning ochiq oxiri: energiya cheksiz o‘sadi.', f: 'Dayson sferasi — yulduz energiyasini yig‘uvchi inshoot haqidagi nazariy g‘oya.', b: [['☀️', 'Dayson to‘dasi', 'Quyosh energiyasini yig‘adi'], ['🚀', 'Yulduzlararo kemalar', 'Boshqa yulduzlarga'], ['🌌', 'Galaktika tarmog‘i', 'Butun galaktikani ulaydi']] }
+ { i: '✨', n: 'Yulduzlar sari', w: 'Uzoq kelajak', s: 'Yulduzlararo kemalar va Quyosh energiyasini yig‘uvchi ulkan inshootlar. Yo‘l shu yerda tugamaydi.', f: 'Dayson sferasi — yulduz energiyasini yig‘uvchi inshoot haqidagi nazariy g‘oya.', b: [['☀️', 'Dayson to‘dasi', 'Quyosh energiyasini yig‘adi'], ['🚀', 'Yulduzlararo kemalar', 'Boshqa yulduzlarga'], ['🌌', 'Galaktika tarmog‘i', 'Butun galaktikani ulaydi']] },
+ { i: '🪐', n: 'Quyosh tizimi — bizning uyimiz', w: 'Uzoq kelajak', s: 'Insoniyat Quyosh tizimining hamma sayyora va yo‘ldoshlariga joylashdi. Asteroid konlari, Yupiter atrofidagi zavodlar va Quyosh energiyasi bilan ishlaydigan butun boshli shaharlar paydo bo‘ldi.', f: 'Neptun orbitasigacha Quyosh tizimining kengligi taxminan 9 mlrd km: yorug‘lik uni 8 soatga yaqin vaqtda bosib o‘tadi.', b: [['⛏️', 'Asteroid konlari', 'Metall va suv beradi'], ['🏭', 'Yupiter zavodlari', 'Kosmik sanoat'], ['☀️', 'Quyosh energiya fermalari', 'Cheksiz nur']] },
+ { i: '🌠', n: 'Yulduzlararo sayohat', w: 'Uzoq kelajak', s: 'Birinchi kemalar boshqa yulduzlarga uchdi. Yo‘l o‘nlab yil olsa ham, odamlar yangi quyoshlar ostida yangi uylar qurdi.', f: 'Bizga eng yaqin yulduz Proksima Kentavr taxminan 4,2 yorug‘lik yili uzoqlikda.', b: [['⛵', 'Yorug‘lik yelkanlari', 'Quyosh nuri bilan uchadi'], ['🚀', 'Avlod kemalari', 'Butun shahar yulduzga uchadi'], ['🌍', 'Yangi sayyora koloniyalari', 'Boshqa yulduz ostida']] },
+ { i: '🌌', n: 'Galaktika tarmog‘i', w: 'Juda uzoq kelajak', s: 'Somon yo‘li bo‘ylab minglab yulduz tizimlari bir-biri bilan bog‘landi. Yulduz shaharlari va qora tuynuk energiyasi paydo bo‘ldi.', f: 'Somon yo‘li diametri taxminan 100 ming yorug‘lik yilini tashkil qiladi.', b: [['🌟', 'Yulduz shaharlari', 'Butun yulduz — bitta shahar'], ['🕳️', 'Qora tuynuk energiyasi', 'Eng kuchli manba'], ['🛰️', 'Galaktika aloqa tarmog‘i', 'Hamma bir-biriga ulangan']] },
+ { i: '🔭', n: 'Galaktikalararo davr', w: 'Juda uzoq kelajak', s: 'Insoniyat Somon yo‘lidan chiqib, qo‘shni galaktikalarga yetib bordi. Millionlab yillik sayohatlar uchun yangi texnologiyalar yaratildi.', f: 'Bizga eng yaqin katta galaktika Andromeda taxminan 2,5 mln yorug‘lik yili uzoqlikda.', b: [['🌌', 'Galaktika to‘dalari', 'Yangi galaktikalarni ulaydi'], ['🚀', 'Galaktikalararo kemalar', 'Millionlab yillik yo‘l'], ['🧬', 'Uzoq umr texnologiyasi', 'Sayohatga chidaydi']] },
+ { i: '♾️', n: 'Koinot me’morlari', w: 'Cheksiz kelajak', s: 'Tsivilizatsiya yulduzlar va galaktikalar tuzilishini boshqarishni o‘rgandi: energiya va materiyani o‘z xohishicha yaratadigan bo‘ldi.', f: 'Kuzatiladigan koinotda yuz milliardlab galaktika bor deb baholanadi.', b: [['🧱', 'Materiya quruvchilar', 'Yulduz yasaydi'], ['⚛️', 'Vakuum energiyasi', 'Bo‘shliqdan quvvat'], ['🕰️', 'Vaqtni o‘rganish', 'Koinot qonunlari']] },
+ { i: '💫', n: 'Yangi koinot', w: 'Hamma narsaning oxiri va boshi', s: 'Siz Yer yaralishidan butun koinot yaralishigacha bo‘lgan yo‘lni bosib o‘tdingiz. Ba’zi nazariyalar yangi koinotlar ham bo‘lishi mumkin deydi. Bu faqat taxmin, lekin energiya hali ham o‘sib boradi.', f: 'Ko‘p koinotlar g‘oyasi fiziklar muhokama qiladigan nazariya, isbotlangan fakt emas.', b: [['💥', 'Yangi Katta portlash', 'Yangi koinot boshlanadi'], ['🌠', 'Yulduz bolalari', 'Yangi yulduzlar tug‘iladi'], ['🪐', 'Yangi sayyoralar', 'Hayot yana boshlanadi']] }
 ];
 
 /* ---- Yerning ko'rinishi (har davr oldingisini davom ettiradi) ---- */
@@ -215,7 +226,13 @@ var LOOK = [];
     { city: .7 },
     { city: .92, cc: [255, 255, 255], atmo: '#9fe0ff', ai: .85 },
     { city: 1, sats: 160 },
-    { city: 1, sats: 220, dyson: 1, atmo: '#ffd27a', ai: .9 }
+    { city: 1, sats: 220, dyson: 1, atmo: '#ffd27a', ai: .9 },
+    { atmo: '#ffe08a' },
+    { atmo: '#ffaaee', ai: .95 },
+    { atmo: '#9aa8ff' },
+    { atmo: '#c08bff', ai: 1 },
+    { atmo: '#ffffff', ai: 1 },
+    { atmo: '#ffc94d', ai: 1.1 }
   ];
   for (var i = 0; i < over.length; i++) { var o = {}, k; for (k in (i ? LOOK[i - 1] : base)) o[k] = (i ? LOOK[i - 1] : base)[k]; for (k in over[i]) o[k] = over[i][k]; LOOK.push(o); }
 })();
@@ -277,12 +294,12 @@ var canvas = $('#c'), renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('#bootP').textContent = 'BRAUZER 3D GRAFIKANI QO‘LLAMAYDI'; return; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-var scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, .1, 200);
+var scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, .1, 40000);
 scene.add(new THREE.AmbientLight(0x4a4a78, .9));
 var sun = new THREE.DirectionalLight(0xfff2dd, 1.35); sun.position.set(-4, 1.5, 4); scene.add(sun);
 
 var earthGroup = new THREE.Group(); earthGroup.rotation.z = .41; scene.add(earthGroup);
-var TW = 384, TH = 192, colorCv = document.createElement('canvas'), emCv = document.createElement('canvas'), cloudCv = document.createElement('canvas');
+var TW = 512, TH = 256, colorCv = document.createElement('canvas'), emCv = document.createElement('canvas'), cloudCv = document.createElement('canvas');
 [colorCv, emCv, cloudCv].forEach(function (c) { c.width = TW; c.height = TH; });
 var colorTex = new THREE.CanvasTexture(colorCv), emTex = new THREE.CanvasTexture(emCv), cloudTex = new THREE.CanvasTexture(cloudCv);
 colorTex.anisotropy = emTex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
@@ -310,6 +327,103 @@ var starG = new THREE.BufferGeometry(), stN = 900, stP = new Float32Array(stN * 
 for (si = 0; si < stN; si++) { var th = rand(0, 6.283), ph = Math.acos(rand(-1, 1)), rd = rand(40, 80); stP[si * 3] = rd * Math.sin(ph) * Math.cos(th); stP[si * 3 + 1] = rd * Math.cos(ph); stP[si * 3 + 2] = rd * Math.sin(ph) * Math.sin(th); }
 starG.setAttribute('position', new THREE.BufferAttribute(stP, 3));
 var starPts = new THREE.Points(starG, new THREE.PointsMaterial({ size: 1.1, color: 0xdcd9ff, sizeAttenuation: false, transparent: true, opacity: .85 })); scene.add(starPts);
+
+/* ---- kamera va masshtab ---- */
+var D0 = 10, zt = 0, ztT = 0, yaw = 0, pitch = 0, yawV = 0, pitchV = 0, ZMIN = -.55, ZMAX = 2.9;
+function gauss() { return (Math.random() + Math.random() + Math.random() + Math.random() - 2) * .9; }
+
+/* ---- Quyosh tizimi ---- */
+var solar = new THREE.Group(); scene.add(solar); var solarMats = [], planets = [];
+var sunDir = new THREE.Vector3(-4, 1.5, 4).normalize(), SUN_D = 30, sunPos = sunDir.clone().multiplyScalar(SUN_D);
+var uV = sunDir.clone().negate(), vV = new THREE.Vector3().crossVectors(uV, new THREE.Vector3(0, 1, 0)).normalize();
+function orbitPt(r, a) { return new THREE.Vector3().copy(sunPos).addScaledVector(uV, r * Math.cos(a)).addScaledVector(vV, r * Math.sin(a)); }
+function sMat(m, o) { m.transparent = true; m.userData.o = o; m.opacity = 0; solarMats.push(m); return m; }
+[[12, .38, 0xb5a99a, 1.5], [21, .65, 0xe3c27a, 1.1], [30, 0, 0, 0], [42, .5, 0xc1440e, .8], [62, 1.5, 0xd8b48a, .5], [80, 1.25, 0xe0c88a, .38, 1], [98, .9, 0x9fe3e6, .28], [115, .9, 0x3f5fe0, .22]].forEach(function (d) {
+  var pts = []; for (var i = 0; i < 160; i++) pts.push(orbitPt(d[0], i / 160 * Math.PI * 2));
+  var ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), sMat(new THREE.LineBasicMaterial({ color: 0x7c88c8 }), .35)); solar.add(ring);
+  if (!d[1]) return;
+  var pl = new THREE.Mesh(new THREE.SphereGeometry(d[1], 16, 12), sMat(new THREE.MeshBasicMaterial({ color: d[2] }), 1)); solar.add(pl);
+  if (d[4]) { var rg = new THREE.Mesh(new THREE.RingGeometry(d[1] * 1.4, d[1] * 2.3, 48), sMat(new THREE.MeshBasicMaterial({ color: 0xcdb98a, side: THREE.DoubleSide }), .65)); rg.rotation.x = Math.PI / 2 - .45; pl.add(rg); }
+  planets.push({ m: pl, r: d[0], a: rand(0, 6.28), w: d[3] * .1 });
+});
+var sun = new THREE.Mesh(new THREE.SphereGeometry(3.4, 24, 18), sMat(new THREE.MeshBasicMaterial({ color: 0xffe08a }), 1)); sun.position.copy(sunPos); solar.add(sun);
+(function () { var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,230,150,1)'); gr.addColorStop(.25, 'rgba(255,190,80,.55)'); gr.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  var sp = new THREE.Sprite(sMat(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false }), 1)); sp.scale.set(26, 26, 1); sp.position.copy(sunPos); solar.add(sp); })();
+solar.visible = false;
+
+/* ---- galaktikalar ---- */
+function mkGalaxy(n, R, tight) {
+  var pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (var i = 0; i < n; i++) {
+    var r, th, y, bulge = i < n * .22;
+    if (bulge) { r = R * .18 * Math.abs(gauss()); th = rand(0, 6.283); y = gauss() * R * .07; }
+    else { r = R * (.1 + .9 * Math.pow(Math.random(), .75)); th = Math.floor(rand(0, 2)) * Math.PI + tight * Math.log(1 + r / R * 6) + gauss() * .3; y = gauss() * R * .03 * (1 - r / R * .7); }
+    pos[i * 3] = r * Math.cos(th); pos[i * 3 + 1] = y; pos[i * 3 + 2] = r * Math.sin(th);
+    var t = bulge ? 0 : Math.min(1, r / R), br = bulge ? 1 : .55 + Math.random() * .45;
+    col[i * 3] = lerp(1, .6, t) * br; col[i * 3 + 1] = lerp(.86, .76, t) * br; col[i * 3 + 2] = lerp(.6, 1, t) * br;
+  }
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
+}
+var galMat = new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+var galaxy = new THREE.Points(mkGalaxy(9000, 560, 3.2), galMat); var galGroup = new THREE.Group(); galGroup.position.set(-300, -10, -260); galGroup.rotation.set(.55, 0, .2); galGroup.add(galaxy); galGroup.visible = false; scene.add(galGroup);
+var farGeo = mkGalaxy(420, 1, 2.6), farMats = [], farGal = new THREE.Group(); scene.add(farGal); farGal.visible = false;
+for (si = 0; si < 28; si++) {
+  var fm = new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color().setHSL(rand(.55, .75), .4, .8) });
+  var fg = new THREE.Points(farGeo, fm), dirv = new THREE.Vector3(gauss(), gauss(), gauss()).normalize(), dist = rand(900, 2700);
+  fg.position.copy(dirv).multiplyScalar(dist); fg.scale.setScalar(rand(70, 210)); fg.rotation.set(rand(0, 3.14), rand(0, 3.14), rand(0, 3.14)); farGal.add(fg); farMats.push(fm);
+}
+
+/* ---- Yer yuzidagi hayot (emoji jonzotlar) ---- */
+var lifeGroup = new THREE.Group(); earthGroup.add(lifeGroup); var lifeMats = {}, creatures = [];
+function emojiMat(e) {
+  if (lifeMats[e]) return lifeMats[e];
+  var c = document.createElement('canvas'); c.width = c.height = 96; var g = c.getContext('2d'); g.font = '70px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 48, 54);
+  return (lifeMats[e] = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+}
+var LIFE = [
+ [['🔥', 'l', 5]], [], [['🦠', 's', 10]], [['🦠', 's', 6], ['🫧', 's', 6]], [['🦐', 's', 8], ['🐚', 's', 6], ['🪼', 's', 6]],
+ [['🐟', 's', 8], ['🌿', 'l', 8], ['🐸', 'l', 4]], [['🌲', 'l', 14], ['🦟', 'l', 6], ['🐸', 'l', 3]], [['🦕', 'l', 8], ['🦖', 'l', 3], ['🌴', 'l', 8], ['🦅', 'a', 3]],
+ [['🦖', 'l', 6], ['🦕', 'l', 6], ['🦏', 'l', 4], ['🌸', 'l', 5]], [['🔥', 'l', 10], ['🐁', 'l', 3]], [['🐇', 'l', 4], ['🐒', 'l', 5], ['🐋', 's', 4], ['🌳', 'l', 8]],
+ [['🦣', 'l', 6], ['🐅', 'l', 3], ['🐻', 'l', 3], ['🐋', 's', 3]], [['🧑', 'l', 8], ['🔥', 'l', 3], ['🦣', 'l', 3]], [['🌾', 'l', 10], ['🐑', 'l', 6], ['🏘️', 'l', 4], ['🧑', 'l', 5]],
+ [['🏛️', 'l', 6], ['🐪', 'l', 5], ['⛵', 's', 4]], [['🕌', 'l', 6], ['🐎', 'l', 5], ['⛵', 's', 5]], [['🏭', 'l', 6], ['🚂', 'l', 5], ['🚢', 's', 5]],
+ [['🏙️', 'l', 8], ['🚗', 'l', 6], ['✈️', 'a', 4], ['🚢', 's', 4]], [['🏙️', 'l', 10], ['🚗', 'l', 6], ['🚢', 's', 4], ['✈️', 'a', 5]], [['🏙️', 'l', 10], ['🤖', 'l', 6], ['✈️', 'a', 6], ['🚗', 'l', 6]],
+ [['🏢', 'l', 8], ['🚀', 'a', 5], ['🤖', 'l', 5]], [['🏢', 'l', 8], ['🚀', 'a', 6], ['🛸', 'a', 5], ['🤖', 'l', 4]],
+ [['🏢', 'l', 8], ['🚀', 'a', 7], ['🛸', 'a', 6]], [['🛸', 'a', 8], ['🚀', 'a', 7], ['🌍', 'l', 3]], [['🛸', 'a', 10], ['🌟', 'a', 6], ['🏢', 'l', 5]],
+ [['🛸', 'a', 10], ['🌌', 'a', 4], ['🚀', 'a', 6]], [['🌠', 'a', 8], ['🛸', 'a', 8], ['⚛️', 'a', 4]], [['💥', 'a', 5], ['🌠', 'a', 8], ['🪐', 'a', 5]]
+];
+function groundAt(lat, lon) { var ix = clamp(Math.floor((lon + Math.PI) / (2 * Math.PI) * TW), 0, TW - 1), iy = clamp(Math.floor((.5 - lat / Math.PI) * TH), 0, TH - 1); return F.h[iy * TW + ix] > LOOK[S.era].lvl; }
+function okAt(type, lat, lon) { if (type === 'a') return true; var g = groundAt(lat, lon); return type === 'l' ? g : !g; }
+function spawnLife() {
+  while (lifeGroup.children.length) lifeGroup.remove(lifeGroup.children[0]); creatures = []; if (!ready) return;
+  (LIFE[S.era] || []).forEach(function (d) {
+    for (var n = 0; n < d[2]; n++) {
+      var lat, lon, t = 0; do { lat = Math.asin(rand(-.85, .85)); lon = rand(-Math.PI, Math.PI); t++; } while (!okAt(d[1], lat, lon) && t < 60); if (t >= 60 && d[1] !== 'a') continue;
+      var sp = new THREE.Sprite(emojiMat(d[0])); sp.scale.setScalar(d[1] === 'a' ? .13 : .1); lifeGroup.add(sp);
+      creatures.push({ s: sp, lat: lat, lon: lon, type: d[1], vl: rand(-.02, .02), vo: rand(-.03, .03) * (d[1] === 'a' ? 3 : 1), alt: d[1] === 'a' ? rand(.06, .14) : .012 });
+    }
+  });
+}
+function placeCreature(c) { var cl = Math.cos(c.lat), r = 1 + c.alt; c.s.position.set(r * cl * Math.cos(c.lon), r * Math.sin(c.lat), -r * cl * Math.sin(c.lon)); }
+function updateLife(dt) {
+  for (var i = 0; i < creatures.length; i++) {
+    var c = creatures[i], nl = c.lat + c.vl * dt, no = c.lon + c.vo * dt; if (nl > 1.35 || nl < -1.35) { c.vl = -c.vl; nl = c.lat; }
+    if (okAt(c.type, nl, no)) { c.lat = nl; c.lon = no; } else { c.vl = rand(-.03, .03); c.vo = rand(-.04, .04) * (c.type === 'a' ? 3 : 1); }
+    placeCreature(c);
+  }
+}
+function scaleName() { return zt < -.2 ? 'Yer yuzasi' : zt < .55 ? 'Yer' : zt < 1.9 ? 'Quyosh tizimi' : zt < 2.5 ? 'Somon yo‘li' : 'Galaktikalar'; }
+function updateWorld(dt) {
+  zt += (ztT - zt) * (1 - Math.exp(-dt * 7));
+  yaw += yawV * dt; pitch = clamp(pitch + pitchV * dt, -1.25, 1.25); yawV *= Math.pow(.04, dt); pitchV *= Math.pow(.04, dt);
+  var D = D0 * Math.pow(10, zt), cp = Math.cos(pitch);
+  camera.position.set(D * Math.sin(yaw) * cp, D * Math.sin(pitch), D * Math.cos(yaw) * cp);
+  camera.near = Math.max(.02, D * .01); camera.far = 40000; camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); starPts.position.copy(camera.position);
+  var lf = 1 - smoothstep(.15, .6, zt); lifeGroup.visible = lf > .02; if (lifeGroup.visible) { for (var k in lifeMats) lifeMats[k].opacity = lf; updateLife(dt); }
+  var sf = smoothstep(.3, .8, zt) * (1 - smoothstep(1.8, 2.2, zt)); solar.visible = sf > .01;
+  if (solar.visible) { for (var i = 0; i < solarMats.length; i++) solarMats[i].opacity = solarMats[i].userData.o * sf; for (i = 0; i < planets.length; i++) { var p = planets[i]; p.a += dt * p.w; p.m.position.copy(orbitPt(p.r, p.a)); } }
+  var gf = smoothstep(1.3, 2.2, zt); galGroup.visible = gf > .01; if (galGroup.visible) { galMat.opacity = .9 * gf; galaxy.rotation.y += dt * .01; }
+  var ff = smoothstep(2.3, 2.8, zt); farGal.visible = ff > .01; if (farGal.visible) for (i = 0; i < farMats.length; i++) farMats[i].opacity = .85 * ff;
+}
 
 /* ---- Yer yuzasi shovqini (bir marta hisoblanadi) ---- */
 function hash3(x, y, z) { var h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
@@ -365,7 +479,7 @@ function paintEarth(L) {
   colorCtx.putImageData(ci, 0, 0); emCtx.putImageData(ei, 0, 0); cloudCtx.putImageData(cl, 0, 0);
   colorTex.needsUpdate = emTex.needsUpdate = cloudTex.needsUpdate = true;
   atmoMat.uniforms.c.value.set(L.atmo); atmoMat.uniforms.k.value = L.ai; clouds.visible = L.cloud > 0;
-  moonOrbit.visible = S.era >= 1; satGeo.setDrawRange(0, L.sats); dysGeo.setDrawRange(0, L.dyson ? dysN : 0);
+  moonOrbit.visible = S.era >= 1; satGeo.setDrawRange(0, L.sats); dysGeo.setDrawRange(0, L.dyson ? dysN : 0); spawnLife();
 }
 
 /* ============================== O'YIN MANTIQI ============================== */
@@ -457,17 +571,31 @@ function advance() {
 /* ---- meteorlar (bonus hodisa) ---- */
 var metT = rand(25, 45);
 function spawnMeteor() {
-  var m = document.createElement('div'); m.className = 'met'; m.style.left = rand(55, 105) + 'vw'; m.style.top = rand(-4, 12) + 'vh'; document.body.appendChild(m);
+  var m = document.createElement('div'); m.className = 'met'; m.style.left = rand(55, 105) + 'vw'; m.style.top = rand(-4, 12) + 'vh'; $('#metL').appendChild(m);
   var catchIt = function (e) { e.stopPropagation(); var b = Math.max(curTap() * 25, pps * 40); gain(b); S.met++; Snd.meteor(); floatText('☄️ +' + fmt(b), e.clientX, e.clientY); m.remove(); };
   m.addEventListener('pointerdown', catchIt); setTimeout(function () { m.remove(); }, 7200);
 }
 
 /* ============================== BOSHQARUV ============================== */
-var stage = $('#stage'), drag = null;
-stage.addEventListener('pointerdown', function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, moved: false }; try { stage.setPointerCapture(e.pointerId); } catch (er) { } });
-stage.addEventListener('pointermove', function (e) { if (!drag || drag.id !== e.pointerId) return; var dx = e.clientX - drag.x; drag.x = e.clientX; if (Math.abs(e.clientX - drag.sx) > 9) drag.moved = true; if (drag.moved) rotV = clamp(dx * .012, -2.5, 2.5); });
-stage.addEventListener('pointerup', function (e) { if (drag && drag.id === e.pointerId) { if (!drag.moved && !modalOpen) doTap(e.clientX, e.clientY); drag = null; } });
-stage.addEventListener('pointercancel', function () { drag = null; });
+var stage = $('#stage'), ptrs = {}, nptr = 0, pinchD = 0;
+function pdist() { var k = Object.keys(ptrs), a = ptrs[k[0]], b = ptrs[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
+stage.addEventListener('pointerdown', function (e) {
+  if (e.target.closest && e.target.closest('#zoomUI')) return;
+  ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; nptr = Object.keys(ptrs).length;
+  try { stage.setPointerCapture(e.pointerId); } catch (er) { }
+  if (nptr === 2) { pinchD = pdist(); for (var k in ptrs) ptrs[k].moved = true; }
+});
+stage.addEventListener('pointermove', function (e) {
+  var p = ptrs[e.pointerId]; if (!p) return; var dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 9) p.moved = true;
+  if (nptr >= 2) { var d = pdist(); ztT = clamp(ztT - Math.log(d / pinchD) / Math.LN10 * 1.7, ZMIN, ZMAX); pinchD = d; }
+  else if (p.moved) { yaw -= dx * .008; pitch = clamp(pitch + dy * .006, -1.25, 1.25); yawV = -dx * .4; pitchV = dy * .3; }
+});
+function endP(e) { var p = ptrs[e.pointerId]; if (!p) return; delete ptrs[e.pointerId]; var was = nptr; nptr = Object.keys(ptrs).length; if (e.type === 'pointerup' && was === 1 && !p.moved && !modalOpen) doTap(e.clientX, e.clientY); if (nptr < 2) pinchD = 0; }
+stage.addEventListener('pointerup', endP); stage.addEventListener('pointercancel', endP);
+stage.addEventListener('wheel', function (e) { e.preventDefault(); ztT = clamp(ztT + e.deltaY * .0012, ZMIN, ZMAX); }, { passive: false });
+$('#zIn').addEventListener('click', function () { ztT = clamp(ztT - .35, ZMIN, ZMAX); });
+$('#zOut').addEventListener('click', function () { ztT = clamp(ztT + .35, ZMIN, ZMAX); });
 $('#eBtn').addEventListener('click', advance);
 [].forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { Snd.init(); [].forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.classList.toggle('on', x === b); }); [].forEach.call(document.querySelectorAll('.panel'), function (p) { p.classList.toggle('on', p.id === 'p-' + b.dataset.p); }); if (b.dataset.p === 'hist') buildHist(); }); });
 [].forEach.call(document.querySelectorAll('.mult button'), function (b) { b.addEventListener('click', function () { buyMode = parseInt(b.dataset.m, 10); [].forEach.call(document.querySelectorAll('.mult button'), function (x) { x.classList.toggle('on', x === b); }); refresh(true); }); });
@@ -489,7 +617,7 @@ function fit() {
   var w = innerWidth, h = innerHeight, r = stage.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   renderer.setSize(w, h, false); camera.aspect = w / h;
   var t = Math.tan(camera.fov * Math.PI / 360), ext = 1.55, px = Math.max(60, Math.min(r.width, r.height * 1.02) / (2 * ext));
-  camera.position.set(0, 0, h / (2 * t * px)); camera.setViewOffset(w, h, -(cx - w / 2), -(cy - h / 2), w, h); camera.updateProjectionMatrix();
+  D0 = h / (2 * t * px); camera.setViewOffset(w, h, -(cx - w / 2), -(cy - h / 2), w, h); camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', fit); window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
 if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
@@ -510,9 +638,10 @@ function frame(now) {
   uiT -= dt; if (uiT <= 0) {
     uiT = .12; $('#en').textContent = fmt(S.e); $('#pps').innerHTML = '<b>+' + fmt(pps) + '</b> / soniya';
     var need = Eco.need(S.era), last_ = S.era >= Eco.NERA - 1, p = last_ ? 1 : clamp(S.tot / need, 0, 1); $('#eBar').style.width = (p * 100).toFixed(1) + '%';
-    $('#eBtn').hidden = last_ || S.tot < need; refresh();
+    $('#eBtn').hidden = last_ || S.tot < need; $('#scaleLbl').textContent = scaleName(); refresh();
   }
   saveT -= dt; if (saveT <= 0) { saveT = 5; save(); }
+  updateWorld(dt);
   renderer.render(scene, camera);
 }
 
@@ -526,7 +655,7 @@ function start() {
 }
 computeFields(start);
 requestAnimationFrame(frame);
-window.__yt = { get S() { return S; }, Eco: Eco, setEra: function (n) { S.tot = Math.max(S.tot, n > 0 ? Eco.need(n - 1) : 0); gotoEra(n); }, give: function (x) { gain(x); }, tap: function () { doTap(innerWidth / 2, innerHeight / 3); }, advance: advance, save: save, get pps() { return pps; }, fit: fit, meteor: spawnMeteor, close: function () { $('#modal').classList.remove('show'); modalOpen = false; } };
+window.__yt = { get S() { return S; }, Eco: Eco, setEra: function (n) { S.tot = Math.max(S.tot, n > 0 ? Eco.need(n - 1) : 0); gotoEra(n); }, give: function (x) { gain(x); }, tap: function () { doTap(innerWidth / 2, innerHeight / 3); }, advance: advance, save: save, get pps() { return pps; }, fit: fit, zoom: function (v) { ztT = zt = v; }, meteor: spawnMeteor, close: function () { $('#modal').classList.remove('show'); modalOpen = false; } };
 })();
 </script>
 </body>

@@ -1,7 +1,7 @@
 /* Yer Tarixi — o'yin iqtisodi (brauzerda ham, Node'da sinash uchun ham ishlaydi) */
 (function (root) {
   'use strict';
-  var NERA = 22;
+  var NERA = 28;
   var BLD = [{ c: 0.9, pb: 50, g: 1.15 }, { c: 5, pb: 80, g: 1.18 }, { c: 28, pb: 130, g: 1.22 }];
   var Eco = {
     NERA: NERA,
