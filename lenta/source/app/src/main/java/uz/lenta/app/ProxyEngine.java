@@ -27,8 +27,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
@@ -101,6 +103,8 @@ class ProxyEngine {
     private static final int TEST_TIMEOUT = 7000;
     private static final int PARALLEL = 80;
     private static final int WANT = 12;
+    /** Asosiy yo'l shuncha vaqtda ulanmasa, zaxirasi parallel ishga tushadi. */
+    private static final int STAGGER_MS = 1800;
     private static final Pattern P_PROXY = Pattern.compile("(?:(socks5h?|socks4a?|socks|http|https)://)?(\\d{1,3}(?:\\.\\d{1,3}){3}):(\\d{2,5})");
     // GeoNode JSON: {"ip":"1.2.3.4", ... "port":"1080", ... "protocols":["socks5"]}
     private static final Pattern P_JSON = Pattern.compile("\"ip\"\\s*:\\s*\"(\\d{1,3}(?:\\.\\d{1,3}){3})\"[^{}]*?\"port\"\\s*:\\s*\"?(\\d{2,5})\"?[^{}]*?\"protocols\"\\s*:\\s*\\[\\s*\"(\\w+)\"");
@@ -125,6 +129,8 @@ class ProxyEngine {
     private final ConcurrentLinkedQueue<Up> pending = new ConcurrentLinkedQueue<>();
     private final Set<String> seen = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private final Map<String, String> dns = new ConcurrentHashMap<>();
+    private final Map<String, Long> dnsBad = new ConcurrentHashMap<>();
+    private volatile boolean loading;
     private final Map<String, Up> byKey = new ConcurrentHashMap<>();
     private volatile Up primary;
     /** Oxirgi ishlagan ("yopishqoq") proksi — Instagram uchun IP o'zgarmasligi muhim, aks holda "shubhali kirish". */
@@ -257,7 +263,11 @@ class ProxyEngine {
         if (searching || !running) return;
         searching = true;
         try {
-            if (pending.isEmpty()) loadCandidates();
+            if (pending.isEmpty()) {
+                loadCached();
+                loading = true;
+                io.execute(() -> { try { loadRemote(); } finally { loading = false; } });
+            }
             total = tested.get() + pending.size();
             report(true);
             if (stickyKey != null && !ready) { stickyTesting = true; io.execute(this::trySticky); }
@@ -265,7 +275,13 @@ class ProxyEngine {
             for (int i = 0; i < PARALLEL; i++) {
                 tp.execute(() -> {
                     Up u;
-                    while (running && good.size() < WANT && (u = pending.poll()) != null) {
+                    while (running && good.size() < WANT) {
+                        u = pending.poll();
+                        if (u == null) {
+                            if (!loading) break;
+                            try { Thread.sleep(150); } catch (InterruptedException ie) { return; }
+                            continue;
+                        }
                         long ms = test(u);
                         tested.incrementAndGet();
                         if (ms > 0) { u.ms = ms; addGood(u); }
@@ -307,18 +323,23 @@ class ProxyEngine {
         }
     }
 
-    private void loadCandidates() {
-        List<Up> list = new ArrayList<>();
-        // 1) oldin ishlaganlar — eng birinchi; birinchi qatordagisi "yopishqoq" proksi
+    private void addCandidates(List<Up> list) {
+        for (Up u : list) if (seen.add(u.key())) { pending.add(u); byKey.put(u.key(), u); }
+    }
+
+    /** Oldin ishlaganlar — darhol sinaladi; birinchi qatordagisi "yopishqoq" proksi. */
+    private void loadCached() {
         List<Up> cached = parse(readFile(cacheFile()), SOCKS5);
         if (!cached.isEmpty() && stickyKey == null) stickyKey = cached.get(0).key();
-        list.addAll(cached);
-        // 2) saytdagi tekshirilgan ro'yxat (har bir necha soatda yangilanadi)
+        addCandidates(cached);
+    }
+
+    /** Tashqi ro'yxatlar parallel yuklanadi — saqlangan proksilarni tekshirish ularni kutmaydi. */
+    private void loadRemote() {
+        List<Up> list = new ArrayList<>();
         List<Up> site = parse(fetch(SITE_LIST + "?t=" + (System.currentTimeMillis() / 900000)), SOCKS5);
         list.addAll(site);
-        // 3) sayt ochilmasa yoki ro'yxat kichik bo'lsa — ochiq manbalardan
         if (site.size() < 40) {
-            // barcha manbalar parallel yuklanadi; 1-navbatdagilar (yangi/tekshirilgan) avval sinaladi
             final List<List<Up>> parts = Collections.synchronizedList(new ArrayList<>());
             for (int i = 0; i < SOURCES.length; i++) parts.add(new ArrayList<>());
             ExecutorService dl = Executors.newFixedThreadPool(8);
@@ -340,7 +361,8 @@ class ProxyEngine {
                 list.addAll(t);
             }
         }
-        for (Up u : list) if (seen.add(u.key())) { pending.add(u); byKey.put(u.key(), u); }
+        addCandidates(list);
+        total = tested.get() + pending.size();
     }
 
     private static int typeOf(String scheme, int def) {
@@ -512,10 +534,14 @@ class ProxyEngine {
                 if (p != null) order.add(p);
                 for (Up g : good) if (g != p && order.size() < 4) order.add(g);
             }
-            for (Up u : order) {
-                try {
-                    up = tunnel(u, host, port, forced != null ? TEST_TIMEOUT : (u == DIRECT_UP ? 5000 : 8000));
-                    if (u == DIRECT_UP) { usedDirect = true; if (isMetaCdn(host)) cdnFails = 0; else directFails = 0; break; }
+            Won w = race(order, host, port, forced != null);
+            if (w != null) {
+                up = w.up;
+                final Up u = w.used;
+                if (u == DIRECT_UP) {
+                    usedDirect = true;
+                    if (isMetaCdn(host)) cdnFails = 0; else directFails = 0;
+                } else {
                     u.fails.set(0);
                     // asosiy proksi bir marta xato qilsa — faqat shu ulanish uchun zaxiradan foydalanamiz;
                     // asosiysini faqat u butunlay ishlamay qolganda (ro'yxatdan chiqqanda) almashtiramiz
@@ -525,14 +551,6 @@ class ProxyEngine {
                         saveGood();
                         h.post(() -> l.onSwitch(u.host));
                     }
-                    break;
-                } catch (Exception e) {
-                    if (u == DIRECT_UP) {
-                        if (forced == null && isMetaCdn(host)) { if (++cdnFails >= 4) directCdn = false; }
-                        else if (forced == null && ++directFails >= 4) directYt = false;
-                        continue;
-                    }
-                    if (forced == null && u.fails.incrementAndGet() >= (u == primary ? 4 : 2)) drop(u);
                 }
             }
             if (up == null) {
@@ -565,6 +583,67 @@ class ProxyEngine {
             closeQuietly(c);
             closeQuietly(up);
         }
+    }
+
+    static final class Won { final Socket up; final Up used; Won(Socket up, Up used) { this.up = up; this.used = used; } }
+
+    private void noteFail(Up u, String host, boolean forced) {
+        if (forced) return;
+        if (u == DIRECT_UP) {
+            if (isMetaCdn(host)) { if (++cdnFails >= 4) directCdn = false; }
+            else if (++directFails >= 4) directYt = false;
+            return;
+        }
+        if (u.fails.incrementAndGet() >= (u == primary ? 4 : 2)) drop(u);
+    }
+
+    /**
+     * Birinchi yo'l STAGGER_MS ichida ulanmasa, keyingisi parallel ishga tushadi; kim birinchi ulansa — o'sha yutadi.
+     * Sekin/osilib qolgan proksi sahifa ochilishini 8 soniyaga to'xtatib qo'ymaydi.
+     */
+    private Won race(List<Up> order, String host, int port, boolean forced) throws InterruptedException {
+        if (order.isEmpty()) return null;
+        final LinkedBlockingQueue<Object[]> results = new LinkedBlockingQueue<>();
+        final Object lock = new Object();
+        final AtomicBoolean done = new AtomicBoolean();
+        int launched = 0, finished = 0;
+        Won win = null;
+        try {
+            while (true) {
+                if (launched < order.size() && finished == launched) launched = launch(order.get(launched), launched, host, port, forced, results, lock, done);
+                Object[] r = results.poll(launched < order.size() ? STAGGER_MS : 15000, TimeUnit.MILLISECONDS);
+                if (r == null) {
+                    if (launched < order.size()) { launched = launch(order.get(launched), launched, host, port, forced, results, lock, done); continue; }
+                    break;
+                }
+                finished++;
+                Up u = (Up) r[0];
+                Socket s = (Socket) r[1];
+                if (s != null) { win = new Won(s, u); break; }
+                noteFail(u, host, forced);
+                if (finished == launched && launched >= order.size()) break;
+            }
+        } finally {
+            synchronized (lock) {
+                done.set(true);
+                Object[] r;
+                while ((r = results.poll()) != null) closeQuietly((Socket) r[1]);
+            }
+        }
+        return win;
+    }
+
+    private int launch(final Up u, int idx, final String host, final int port, final boolean forced,
+                       final LinkedBlockingQueue<Object[]> results, final Object lock, final AtomicBoolean done) {
+        io.execute(() -> {
+            Socket s = null;
+            try { s = tunnel(u, host, port, forced ? TEST_TIMEOUT : (u == DIRECT_UP ? 5000 : 8000)); } catch (Exception ignored) { }
+            synchronized (lock) {
+                if (done.get()) { closeQuietly(s); if (s == null) noteFail(u, host, forced); return; }
+                results.add(new Object[]{u, s});
+            }
+        });
+        return idx + 1;
     }
 
     /** Tashqi proksi orqali host:port ga tunnel ochadi (SOCKS5 yoki HTTP CONNECT). */
@@ -687,7 +766,9 @@ class ProxyEngine {
     private String resolve(String host) {
         if (host.matches("\\d{1,3}(\\.\\d{1,3}){3}")) return host;
         String c = dns.get(host);
-        if (c != null) return c.isEmpty() ? null : c;
+        if (c != null && !c.isEmpty()) return c;
+        Long bad = dnsBad.get(host);
+        if (bad != null && System.currentTimeMillis() - bad < 20000) return null; // xato abadiy eslab qolinmaydi
         String ip = null;
         String[] urls = {
                 "https://dns.google/resolve?type=A&name=" + host,
@@ -700,7 +781,7 @@ class ProxyEngine {
             Matcher m = P_IP.matcher(body);
             if (m.find()) { ip = m.group(1); break; }
         }
-        dns.put(host, ip == null ? "" : ip);
+        if (ip != null) { dns.put(host, ip); dnsBad.remove(host); } else dnsBad.put(host, System.currentTimeMillis());
         return ip;
     }
 

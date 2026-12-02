@@ -1,7 +1,7 @@
 {
   "name": "lenta-vpn",
   "productName": "Lenta VPN",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Mac uchun bepul VPN: Safari va boshqa brauzerlar uchun",
   "main": "main.js"
 }
