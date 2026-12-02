@@ -22,6 +22,7 @@ const TEST_TIMEOUT = 7000;
 const PARALLEL = 80;
 const WANT = 12;
 const HEALTH_MS = 45000;
+const STAGGER_MS = 1800;
 const SITE_LIST = 'https://abdulaziz0196.github.io/tashlanov.ru/lenta/proxies.txt';
 
 const SOURCES = [
@@ -153,7 +154,7 @@ class Engine extends EventEmitter {
     this.primary = null; this.stickyKey = null; this.stickyTesting = false;
     this.running = false; this.ready = false; this.searching = false; this.readyScheduled = false;
     this.tested = 0; this.total = 0; this.lastReport = 0; this.port = 0; this.server = null;
-    this.directYt = null; this.directFails = 0; this.directVideo = null; this.videoStalls = 0; this.healthFails = 0;
+    this.loading = false; this.directYt = null; this.directFails = 0; this.directVideo = null; this.videoStalls = 0; this.healthFails = 0;
   }
 
   cacheFile() { return path.join(this.dir, 'proxies_good.txt'); }
@@ -187,12 +188,14 @@ class Engine extends EventEmitter {
     if (this.searching || !this.running) return;
     this.searching = true;
     try {
-      if (!this.pending.length) await this.loadCandidates();
+      let remote = null;
+      if (!this.pending.length) { this.loadCached(); remote = this.loadRemote(); }
       this.total = this.tested + this.pending.length;
       this.report(true);
       if (this.stickyKey && !this.ready) { this.stickyTesting = true; this.trySticky(); }
       const worker = async () => {
-        while (this.running && this.good.length < WANT && this.pending.length) {
+        while (this.running && this.good.length < WANT && (this.pending.length || this.loading)) {
+          if (!this.pending.length) { await sleep(150); continue; }
           const u = this.pending.shift();
           const ms = await this.test(u);
           this.tested++;
@@ -201,6 +204,7 @@ class Engine extends EventEmitter {
         }
       };
       await Promise.all(Array.from({ length: PARALLEL }, worker));
+      if (remote) await remote;
     } finally { this.searching = false; }
     this.saveGood();
     this.report(true);
@@ -220,19 +224,26 @@ class Engine extends EventEmitter {
     } finally { this.stickyTesting = false; }
   }
 
-  async loadCandidates() {
-    let list = [];
+  addCandidates(list) { for (const u of list) if (!this.seen.has(u.key)) { this.seen.add(u.key); this.pending.push(u); this.byKey.set(u.key, u); } }
+
+  loadCached() {
     let cached = [];
     try { cached = parse(fs.readFileSync(this.cacheFile(), 'utf8'), SOCKS5); } catch (e) { }
     if (cached.length && !this.stickyKey) this.stickyKey = cached[0].key;
-    list = list.concat(cached);
-    const site = parse(await fetchText(SITE_LIST + '?t=' + Math.floor(Date.now() / 900000)), SOCKS5);
-    list = list.concat(site);
-    if (site.length < 40) {
-      const parts = await Promise.all(SOURCES.map(async ([url, type, tier, take]) => ({ tier, items: shuffle(parse(await fetchText(url, 20000), type)).slice(0, take) })));
-      for (const tier of [1, 2]) list = list.concat(shuffle([].concat(...parts.filter(p => p.tier === tier).map(p => p.items))));
-    }
-    for (const u of list) if (!this.seen.has(u.key)) { this.seen.add(u.key); this.pending.push(u); this.byKey.set(u.key, u); }
+    this.addCandidates(cached);
+  }
+
+  async loadRemote() {
+    this.loading = true;
+    try {
+      let list = parse(await fetchText(SITE_LIST + '?t=' + Math.floor(Date.now() / 900000)), SOCKS5);
+      if (list.length < 40) {
+        const parts = await Promise.all(SOURCES.map(async ([url, type, tier, take]) => ({ tier, items: shuffle(parse(await fetchText(url, 20000), type)).slice(0, take) })));
+        for (const tier of [1, 2]) list = list.concat(shuffle([].concat(...parts.filter(p => p.tier === tier).map(p => p.items))));
+      }
+      this.addCandidates(list);
+      this.total = this.tested + this.pending.length;
+    } finally { this.loading = false; }
   }
 
   addGood(u) {
@@ -387,19 +398,15 @@ class Engine extends EventEmitter {
       if (this.primary) order.push(this.primary);
       for (const g of this.good) if (g !== this.primary && order.length < 5) order.push(g);
     }
-    let up = null, used = null;
-    for (const u of order) {
-      try {
-        up = await this.tunnel(u, host, port, forced ? TEST_TIMEOUT : (u === DIRECT_UP ? 5000 : 8000));
-        used = u;
-        if (u === DIRECT_UP) { this.directFails = 0; break; }
+    const won = await this.race(order, host, port, !!forced);
+    const up = won && won.up, used = won && won.used;
+    if (up) {
+      const u = used;
+      if (u === DIRECT_UP) this.directFails = 0;
+      else {
         u.fails = 0;
         const p = this.primary;
         if (!forced && u !== p && (!p || !this.good.includes(p))) { this.primary = u; this.saveGood(); this.emit('switch', u.host); }
-        break;
-      } catch (e) {
-        if (u === DIRECT_UP) { if (!forced && ++this.directFails >= 4) this.directYt = false; continue; }
-        if (!forced && ++u.fails >= (u === this.primary ? 4 : 2)) this.drop(u);
       }
     }
     if (!up) { c.end('HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n'); return; }
@@ -440,6 +447,35 @@ class Engine extends EventEmitter {
         }
       }, 8000);
     }
+  }
+
+  noteFail(u, forced) {
+    if (u === DIRECT_UP) { if (!forced && ++this.directFails >= 4) this.directYt = false; return; }
+    if (!forced && ++u.fails >= (u === this.primary ? 4 : 2)) this.drop(u);
+  }
+
+  /** Birinchi yo'l STAGGER_MS ichida ulanmasa — keyingisi parallel ishga tushadi; kim birinchi ulansa, o'sha yutadi. */
+  race(order, host, port, forced) {
+    return new Promise(resolve => {
+      let idx = 0, active = 0, done = false, timer = null;
+      const launch = () => {
+        if (done || idx >= order.length) return;
+        const u = order[idx++]; active++;
+        this.tunnel(u, host, port, forced ? TEST_TIMEOUT : (u === DIRECT_UP ? 5000 : 8000)).then(s => {
+          active--;
+          if (done) { s.destroy(); return; }
+          done = true; clearTimeout(timer); resolve({ up: s, used: u });
+        }, () => {
+          active--; this.noteFail(u, forced);
+          if (done) return;
+          if (idx < order.length) launch(); else if (!active) { done = true; clearTimeout(timer); resolve(null); }
+        });
+        clearTimeout(timer);
+        if (idx < order.length) timer = setTimeout(launch, STAGGER_MS);
+      };
+      if (!order.length) return resolve(null);
+      launch();
+    });
   }
 
   /** Tashqi proksi (SOCKS5/SOCKS4/HTTP) yoki to'g'ridan-to'g'ri ulanish. */
@@ -486,17 +522,23 @@ class Engine extends EventEmitter {
   }
 
   // ------------------------------------------------------------ DNS-over-HTTPS
-  async resolve(host) {
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return host;
-    if (this.dns.has(host)) return this.dns.get(host) || null;
-    let ip = null;
-    for (const url of [`https://dns.google/resolve?type=A&name=${host}`, `https://cloudflare-dns.com/dns-query?type=A&name=${host}`]) {
-      const body = await fetchText(url, 3500, { Accept: 'application/dns-json' });
-      const m = body && /"data"\s*:\s*"(\d{1,3}(?:\.\d{1,3}){3})"/.exec(body);
-      if (m) { ip = m[1]; break; }
-    }
-    this.dns.set(host, ip || '');
-    return ip;
+  resolve(host) {
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return Promise.resolve(host);
+    const c = this.dns.get(host);
+    if (c && (c.ip || Date.now() - c.t < 20000)) return Promise.resolve(c.ip || null);
+    if (c && c.p) return c.p;
+    const p = (async () => {
+      let ip = null;
+      for (const url of [`https://dns.google/resolve?type=A&name=${host}`, `https://cloudflare-dns.com/dns-query?type=A&name=${host}`]) {
+        const body = await fetchText(url, 3500, { Accept: 'application/dns-json' });
+        const m = body && /"data"\s*:\s*"(\d{1,3}(?:\.\d{1,3}){3})"/.exec(body);
+        if (m) { ip = m[1]; break; }
+      }
+      this.dns.set(host, { ip, t: Date.now() });
+      return ip;
+    })();
+    this.dns.set(host, { ip: null, t: 0, p });
+    return p;
   }
 }
 
