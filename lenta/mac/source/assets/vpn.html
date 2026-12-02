@@ -32,6 +32,9 @@ h1{font:700 26px "Space Grotesk";letter-spacing:-.02em;text-align:center}
 .bar{width:260px;height:6px;border-radius:9px;background:var(--line);overflow:hidden;opacity:0;transition:opacity .3s}
 .searching .bar{opacity:1}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ln));border-radius:9px;transition:width .5s var(--e)}
+.links{width:100%;display:none;gap:10px}.on .links{display:grid;grid-template-columns:1fr 1fr}
+.lk{height:48px;border-radius:14px;border:1px solid var(--line);background:var(--s1);color:var(--tx);font:600 15px "Space Grotesk";cursor:pointer;-webkit-app-region:no-drag;transition:transform .15s,border-color .2s}
+.lk:hover{border-color:var(--ac)}.lk:active{transform:scale(.96)}
 .cards{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
 .card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
 .card small{display:block;color:var(--mu);font-size:11px;margin-bottom:3px}
@@ -52,28 +55,30 @@ h1{font:700 26px "Space Grotesk";letter-spacing:-.02em;text-align:center}
   <h1 id="title">Ulanmagan</h1>
   <p id="sub">Tugmani bosing — Safari va boshqa brauzerlar VPN orqali ishlaydi.</p>
   <div class="bar"><i id="pb"></i></div>
+  <div class="links"><button class="lk" id="oy">YouTube</button><button class="lk" id="oi">Instagram</button></div>
   <div class="cards">
     <div class="card"><small>Proksi</small><b id="px">—</b></div>
     <div class="card"><small>YouTube</small><b id="yt">—</b></div>
   </div>
+  <div class="row"><span>Safari/Chrome uchun ham (parol so‘raydi)</span><button class="tg" id="sys" aria-label="Tizim proksisi"></button></div>
   <div class="row"><span>Ovoz</span><button class="tg" id="snd" aria-label="Ovoz"></button></div>
 </div>
 <script>
 (function(){
 'use strict';
-var V=window.vpn||{state:function(){return JSON.stringify({state:'off',info:{},pref:{sound:true}})},toggle:function(){},on:function(){},setPref:function(){}};
+var V=window.vpn||{state:function(){return JSON.stringify({state:'off',info:{},pref:{sound:true}})},toggle:function(){},on:function(){},setPref:function(){},open:function(){},system:function(){}};
 var $=function(s){return document.querySelector(s)};
 var S=JSON.parse(V.state()),sound=S.pref&&S.pref.sound!==false,last='';
 var AC=null;function ac(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
 function tone(f,t,d,v){var a=ac();if(!a)return;var o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,a.currentTime+t);
  g.gain.exponentialRampToValueAtTime(v,a.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t+d);o.connect(g);g.connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+d+.05)}
 function chime(on){if(!sound)return;if(on){[659.25,783.99,1046.5,1318.5].forEach(function(f,i){tone(f,i*.09,.7,.14)})}else{[783.99,523.25].forEach(function(f,i){tone(f,i*.12,.5,.12)})}}
-function render(st){var s=st.state,i=st.info||{};$('#w').className='wrap '+s;
+function render(st){var s=st.state,i=st.info||{};if(st.pref)$('#sys').classList.toggle('on',!!st.pref.system);$('#w').className='wrap '+s;
  var T={off:'Ulanmagan',searching:'Ulanmoqda…',on:'Ulandi',error:'Ulanmadi'};$('#title').textContent=T[s]||'';
  var sub='';
- if(s==='off')sub='Tugmani bosing — Safari va boshqa brauzerlar VPN orqali ishlaydi.';
+ if(s==='off')sub='Tugmani bosing — keyin YouTube va Instagram ochiladi.';
  else if(s==='searching')sub=(i.found>0?i.found+' ta ishlaydigan proksi topildi':'Ishlaydigan proksi qidirilmoqda')+(i.total?' · '+i.tested+' / '+i.total:'');
- else if(s==='on')sub='Safari, Chrome va boshqa brauzerlar VPN orqali. .ru saytlar to‘g‘ridan-to‘g‘ri ochiladi.';
+ else if(s==='on')sub='YouTube yoki Instagram tugmasini bosing — ilova ichidagi oyna VPN orqali ochiladi.';
  else sub=i.msg||'Qayta urinib ko‘ring.';
  $('#sub').textContent=sub;
  $('#pb').style.width=(s==='searching'?(i.found>0?96:Math.min(92,Math.round((i.tested||0)*92/Math.max(i.total||1,1)))):0)+'%';
@@ -81,6 +86,8 @@ function render(st){var s=st.state,i=st.info||{};$('#w').className='wrap '+s;
  $('#yt').textContent=i.yt===1?'To‘liq tezlik':i.yt===0?'Proksi orqali':'—';
  if(last&&last!==s&&(s==='on'||(s==='off'&&last==='on')))chime(s==='on');last=s}
 $('#go').addEventListener('click',function(){ac();V.toggle()});
+$('#oy').addEventListener('click',function(){V.open('https://www.youtube.com/')});$('#oi').addEventListener('click',function(){V.open('https://www.instagram.com/')});
+$('#sys').classList.toggle('on',!!(S.pref&&S.pref.system));$('#sys').addEventListener('click',function(){V.system(!this.classList.contains('on'))});
 $('#snd').classList.toggle('on',sound);$('#snd').addEventListener('click',function(){sound=!sound;this.classList.toggle('on',sound);V.setPref('sound',sound)});
 V.on(function(n,d){if(n==='state')render(d)});
 render(S);
