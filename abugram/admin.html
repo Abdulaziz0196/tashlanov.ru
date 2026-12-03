@@ -58,6 +58,8 @@ h2{display:flex;align-items:center;gap:10px}h2:before{content:"";width:4px;heigh
 #nav button{box-shadow:none;transition:color .15s,background .15s}
 #nav button.on{color:#fff;background:linear-gradient(135deg,rgba(47,123,255,.9),rgba(34,211,238,.75))}
 .tile .v{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tg{position:relative;display:inline-block;width:50px;height:30px;flex:none;margin:0}.tg input{opacity:0;width:0;height:0}.tg span{position:absolute;inset:0;border-radius:30px;background:#3a3f55;transition:.2s;cursor:pointer}.tg span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.3)}.tg input:checked+span{background:linear-gradient(90deg,var(--accent),var(--accent2))}.tg input:checked+span:before{transform:translateX(20px)}.tg input:disabled+span{opacity:.6}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111827ee;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 </style></head><body><main>
 <h1>Xabarchi Admin</h1>
 <p class="sub">Boshqaruv paneli</p>
@@ -80,6 +82,8 @@ h2{display:flex;align-items:center;gap:10px}h2:before{content:"";width:4px;heigh
       <div class="tile"><div class="v" id="dVer">—</div><div class="k">Android versiyasi</div></div>
       <div class="tile"><div class="v" id="dPend">—</div><div class="k">Tekshiruvdagi to'lov</div></div>
     </div>
+    <h3 style="margin:18px 0 4px;font-size:16px">⚡ Tezkor boshqaruv</h3>
+    <p class="hint" style="margin:0 0 6px">Tugmani bossangiz darhol saqlanadi, ilovalarda 1–5 daqiqada o'zgaradi.</p>
     <div class="card" id="dState"></div>
     <div class="row" style="margin-top:6px"><button data-go="2">💬 Xabar yuborish</button><button class="ghost" data-go="1">📢 Reklama</button><button class="ghost" data-go="3">💰 To'lovlar</button></div>
   </div>
@@ -305,6 +309,14 @@ function stateRow(label,small,ok,okText,warnText,btnText,onclick){
   if(!ok&&btnText){var bt=document.createElement('button');bt.textContent=btnText;bt.onclick=onclick;r.appendChild(bt);}
   d.appendChild(l);d.appendChild(r);return d;
 }
+function sw(label,small,on,save){
+  var d=document.createElement('div');d.className='state';
+  var l=document.createElement('div');l.className='l';l.textContent=label;if(small){var sm=document.createElement('small');sm.textContent=small;l.appendChild(sm);}
+  var t=document.createElement('label');t.className='tg';var i=document.createElement('input');i.type='checkbox';i.checked=on;var k=document.createElement('span');t.appendChild(i);t.appendChild(k);
+  i.onchange=function(){var want=i.checked;i.disabled=true;Promise.resolve(save(want)).then(function(){i.disabled=false;toast(want?'Yoqildi ✅':'O\'chirildi');loadConfig&&loadConfig();}).catch(function(e){i.disabled=false;i.checked=!want;if(e&&e.message)toast(e.message);});};
+  d.appendChild(l);d.appendChild(t);return d;
+}
+function toast(t){var x=document.createElement('div');x.className='toast';x.textContent=t;document.body.appendChild(x);setTimeout(function(){x.remove();},2200);}
 function loadDash(){
   var f=function(n){return (n||0).toLocaleString('ru-RU');};
   api('GET','/admin/stats').then(function(s){var a=(s.byPlatform||{}).android||{};$('dTotal').textContent=f(a.total!=null?a.total:s.total);$('dToday').textContent=f(a.today!=null?a.today:s.today);}).catch(function(){});
@@ -314,17 +326,19 @@ function loadDash(){
     $('dPend').textContent=f((pay.payments||[]).filter(function(p){return p.status==='review';}).length);
     var box=$('dState');box.innerHTML='';
     var off=String(c.off||'').split(/[\s,]+/).filter(Boolean);
-    box.appendChild(stateRow('Pullik rejim','Yoqilsa, to\'lamagan odamda ilova ochilmaydi',!c.paid,'O\'chiq','YOQILGAN','O\'chirish',function(){if(confirm('Pullik rejim o\'chirilsinmi? Hamma ilovadan bemalol foydalanadi.'))api('POST','/admin/config',{paid:0}).then(function(){loadDash();loadConfig();});}));
-    box.appendChild(stateRow('Majburiy yangilash','Eski versiyadagilarni to\'sib qo\'yadi',!(Number(c.minBuild)>0),'O\'chiq','Raqam: '+c.minBuild,'O\'chirish',function(){api('POST','/admin/config',{minBuild:0}).then(function(){loadDash();loadConfig();});}));
-    box.appendChild(stateRow('Reklama kartasi','Chatlar tepasida',off.indexOf('ads')<0,'Yoqiq','O\'chirilgan',null));
+    function saveOff(k,on){var o=off.filter(function(x){return x!==k;});if(!on)o.push(k);off=o;return api('POST','/admin/config',{off:o.join(',')});}
+    box.appendChild(sw('Majburiy yangilash','Eski versiyadagilar yangilamaguncha ilovaga kira olmaydi'+(Number(c.minBuild)>0?' (versiya '+c.minBuild+' dan pasti)':''),Number(c.minBuild)>0,function(on){
+      if(on){return fetch('https://api.github.com/repos/Abdulaziz0196/abugram-android/releases/latest').then(function(r){return r.json();}).then(function(r){var n=Number(((r.tag_name||'').match(/(\d+)$/)||[0,0])[1]);if(!n)throw new Error('Oxirgi versiya topilmadi');if(!confirm('Hamma eng yangi versiyaga ('+n+') o\'tishi shart bo\'ladi. Eski ilovalar yangilanmaguncha ochilmaydi. Davom etilsinmi?'))throw new Error('Bekor qilindi');return api('POST','/admin/config',{minBuild:n});});}
+      return api('POST','/admin/config',{minBuild:0});}));
+    box.appendChild(sw('Pullik rejim','Yoqilsa, to\'lamagan odamda ilova ochilmaydi',!!c.paid,function(on){if(on&&!confirm('Pullik rejim yoqilsinmi? To\'lamaganlar ilovadan foydalana olmaydi.'))return Promise.reject(new Error('Bekor qilindi'));return api('POST','/admin/config',{paid:on?1:0});}));
+    FEATURES.forEach(function(f){box.appendChild(sw(f[1],'',off.indexOf(f[0])<0,function(on){return saveOff(f[0],on);}));});
     box.appendChild(stateRow('To\'lov (PayHamyon)','Karta orqali avtomatik to\'lov',!!(pay.config&&pay.config.phOn==='1'&&pay.config.phKeySaved),'Tayyor','Hali sozlanmagan',null));
-    box.appendChild(stateRow('Kanal tavsiyasi','@'+(c.promoUser||'—'),!!c.promoUser&&off.indexOf('promo')<0,'Yoqiq','O\'chiq',null));
   }).catch(function(){});
 }
 function loadConfig(){
   api('GET','/admin/config').then(function(c){renderFeatures(String(c.off||'').split(/[\s,]+/));loadPromo(c);$('cRelays').value=c.relays||'';$('cPaid').checked=!!c.paid;$('cMin').value=c.minBuild||0;$('cUpdMsg').value=c.updateMessage||'';$('cPayMsg').value=c.payMessage||'';$('cUrl').value=c.url||'';}).catch(function(e){msg($('cmsg'),e.message);});
 }
-var FEATURES=[['ads','Reklama (chatlar tepasida)'],['splash','Ochilish animatsiyasi va ovozi'],['updater','Ilova ichida yangilash'],['sendTime','Yuborish vaqtini ko\'rsatish'],['ghost','Ko\'rinmas rejim (ruxsatlilarda)'],['keepDeleted','O\'chirilganlarni saqlash (ruxsatlilarda)'],['inbox','"Xabarchi uz" xabarlar kartasi'],['promo','Kanal tavsiyasi kartasi']];
+var FEATURES=[['ads','Reklama (har bir chat ichida)'],['splash','Ochilish animatsiyasi va ovozi'],['updater','Ilova ichida yangilash'],['sendTime','Yuborish vaqtini ko\'rsatish'],['ghost','Ko\'rinmas rejim (ruxsatlilarda)'],['keepDeleted','O\'chirilganlarni saqlash (ruxsatlilarda)'],['inbox','"Xabarchi uz" chati (admin xabarlari)'],['promo','Kanal tavsiyasi (chatlar tepasida)']];
 function renderFeatures(off){
   var box=$('featList');box.innerHTML='';
   FEATURES.forEach(function(f){
