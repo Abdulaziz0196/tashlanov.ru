@@ -75,8 +75,8 @@ h2{display:flex;align-items:center;gap:10px}h2:before{content:"";width:4px;heigh
     <h2>Bosh sahifa</h2>
     <p class="hint">Eng kerakli narsalar shu yerda. Pastdagi tugmalar orqali boshqa bo'limlarga o'tasiz.</p>
     <div class="tiles">
-      <div class="tile"><div class="v" id="dTotal">—</div><div class="k">Jami odam</div></div>
-      <div class="tile"><div class="v" id="dToday">—</div><div class="k">Bugun kirgan</div></div>
+      <div class="tile"><div class="v" id="dTotal">—</div><div class="k">Jami odam (Android, bitta Telegram akkaunt = 1 odam)</div></div>
+      <div class="tile"><div class="v" id="dToday">—</div><div class="k">Bugun kirgan (Android)</div></div>
       <div class="tile"><div class="v" id="dVer">—</div><div class="k">Android versiyasi</div></div>
       <div class="tile"><div class="v" id="dPend">—</div><div class="k">Tekshiruvdagi to'lov</div></div>
     </div>
@@ -307,7 +307,7 @@ function stateRow(label,small,ok,okText,warnText,btnText,onclick){
 }
 function loadDash(){
   var f=function(n){return (n||0).toLocaleString('ru-RU');};
-  api('GET','/admin/stats').then(function(s){$('dTotal').textContent=f(s.total);$('dToday').textContent=f(s.today);}).catch(function(){});
+  api('GET','/admin/stats').then(function(s){var a=(s.byPlatform||{}).android||{};$('dTotal').textContent=f(a.total!=null?a.total:s.total);$('dToday').textContent=f(a.today!=null?a.today:s.today);}).catch(function(){});
   fetch('https://api.github.com/repos/Abdulaziz0196/abugram-android/releases/latest').then(function(r){return r.json();}).then(function(r){$('dVer').textContent=((r.name||'?').match(/\((\d+)\)/)||[0,'?'])[1];}).catch(function(){$('dVer').textContent='?';});
   Promise.all([api('GET','/admin/config'),api('GET','/admin/pay')]).then(function(x){
     var c=x[0],pay=x[1];
