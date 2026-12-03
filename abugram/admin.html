@@ -85,6 +85,20 @@ h2{display:flex;align-items:center;gap:10px}h2:before{content:"";width:4px;heigh
     <h3 style="margin:18px 0 4px;font-size:16px">⚡ Tezkor boshqaruv</h3>
     <p class="hint" style="margin:0 0 6px">Tugmani bossangiz darhol saqlanadi, ilovalarda 1–5 daqiqada o'zgaradi.</p>
     <div class="card" id="dState"></div>
+    <h3 style="margin:18px 0 4px;font-size:16px">🎁 Pro sovg'a</h3>
+    <p class="hint" style="margin:0 0 6px">Hammaga yoki tanlangan odamga Pro beriladi: ular hech narsa qilmaydi, ilovada o'zi yoqiladi (1–5 daqiqada).</p>
+    <div class="card">
+      <div class="row" style="gap:14px;flex-wrap:wrap">
+        <label class="check"><input type="radio" name="gTo" value="all" checked> Hammaga</label>
+        <label class="check"><input type="radio" name="gTo" value="ids"> Tanlangan odamga</label>
+      </div>
+      <input id="gIds" placeholder="Telegram ID (bir nechtasi: 123, 456)" style="display:none;margin-top:8px">
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button type="button" data-gift="1">1 kun</button><button type="button" data-gift="3">3 kun</button><button type="button" data-gift="7">7 kun</button><button type="button" data-gift="30">1 oy</button>
+      </div>
+      <p class="hint" id="gState" style="margin:10px 0 0"></p>
+      <div class="row" style="margin-top:6px"><button type="button" class="ghost" id="gStop" style="display:none">Hammaga sovg'ani to'xtatish</button></div>
+    </div>
     <div class="row" style="margin-top:6px"><button data-go="2">💬 Xabar yuborish</button><button class="ghost" data-go="1">📢 Reklama</button><button class="ghost" data-go="3">💰 To'lovlar</button></div>
   </div>
   <h2>Odamlar statistikasi</h2>
@@ -317,7 +331,9 @@ function sw(label,small,on,save){
   d.appendChild(l);d.appendChild(t);return d;
 }
 function toast(t){var x=document.createElement('div');x.className='toast';x.textContent=t;document.body.appendChild(x);setTimeout(function(){x.remove();},2200);}
+var giftReady=false;
 function loadDash(){
+  if(!giftReady){giftReady=true;giftInit();}else{giftState();}
   var f=function(n){return (n||0).toLocaleString('ru-RU');};
   api('GET','/admin/stats').then(function(s){var a=(s.byPlatform||{}).android||{};$('dTotal').textContent=f(a.total!=null?a.total:s.total);$('dToday').textContent=f(a.today!=null?a.today:s.today);}).catch(function(){});
   fetch('https://api.github.com/repos/Abdulaziz0196/abugram-android/releases/latest').then(function(r){return r.json();}).then(function(r){$('dVer').textContent=((r.name||'?').match(/\((\d+)\)/)||[0,'?'])[1];}).catch(function(){$('dVer').textContent='?';});
@@ -333,6 +349,28 @@ function loadDash(){
     box.appendChild(sw('Pullik rejim','Yoqilsa, to\'lamagan odamda ilova ochilmaydi',!!c.paid,function(on){if(on&&!confirm('Pullik rejim yoqilsinmi? To\'lamaganlar ilovadan foydalana olmaydi.'))return Promise.reject(new Error('Bekor qilindi'));return api('POST','/admin/config',{paid:on?1:0});}));
     FEATURES.forEach(function(f){box.appendChild(sw(f[1],'',off.indexOf(f[0])<0,function(on){return saveOff(f[0],on);}));});
     box.appendChild(stateRow('To\'lov (PayHamyon)','Karta orqali avtomatik to\'lov',!!(pay.config&&pay.config.phOn==='1'&&pay.config.phKeySaved),'Tayyor','Hali sozlanmagan',null));
+  }).catch(function(){});
+}
+function giftInit(){
+  var ids=$('gIds');
+  [].forEach.call(document.querySelectorAll('input[name=gTo]'),function(r){r.onchange=function(){ids.style.display=r.value==='ids'&&r.checked?'':'none';};});
+  [].forEach.call(document.querySelectorAll('[data-gift]'),function(b){b.onclick=function(){
+    var days=Number(b.dataset.gift),all=document.querySelector('input[name=gTo]:checked').value==='all';
+    var to=all?'all':ids.value.trim();
+    if(!all&&!to){toast('Telegram ID kiriting');return;}
+    var label=days===30?'1 oy':days+' kun';
+    if(!confirm(all?'HAMMAGA '+label+' Pro sovg\'a qilinsinmi?':to+' ga '+label+' Pro qo\'shilsinmi?'))return;
+    b.disabled=true;
+    api('POST','/admin/gift',{to:to,days:days}).then(function(j){toast(all?'Hammaga '+label+' Pro berildi 🎁':(j.count||0)+' kishiga '+label+' Pro qo\'shildi 🎁');if(!all)ids.value='';giftState();}).catch(function(e){toast(e.message);}).then(function(){b.disabled=false;});
+  };});
+  $('gStop').onclick=function(){if(!confirm('Hammaga berilgan sovg\'a Pro to\'xtatilsinmi? (sotib olganlar va alohida sovg\'a olganlarniki qoladi)'))return;api('POST','/admin/gift',{to:'all',days:0}).then(function(){toast('To\'xtatildi');giftState();}).catch(function(e){toast(e.message);});};
+  giftState();
+}
+function giftState(){
+  api('GET','/admin/config').then(function(c){
+    var u=Number(c.giftUntil)||0,on=u>Date.now();
+    $('gState').textContent=on?'Hozir hammada sovg\'a Pro: '+new Date(u).toLocaleString('ru-RU',{timeZone:'Asia/Tashkent'})+' gacha (Toshkent vaqti)':'Hammaga sovg\'a hozir yo\'q.';
+    $('gStop').style.display=on?'':'none';
   }).catch(function(){});
 }
 function loadConfig(){
