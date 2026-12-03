@@ -6,18 +6,18 @@
 <title>Xabarchi uz</title>
 <meta name="description" content="Xabarchi — VPN'siz ishlaydigan Telegram mijozi. Android uchun bepul.">
 <meta name="theme-color" content="#050713">
-<link rel="icon" href="web/assets/img/favicon-32x32.png">
-<link rel="apple-touch-icon" href="web/assets/img/apple-touch-icon.png">
+<link rel="icon" href="brand/xabarchi-icon-512.png">
+<link rel="apple-touch-icon" href="brand/xabarchi-icon-512.png">
 <style>
 :root{
-  --bg:#050713;--panel:#ffffff0d;--panel2:#ffffff16;--line:#ffffff1f;--text:#fff;--muted:#aeb8d6;--dim:#7f89a8;
-  --a1:#6a5cff;--a2:#00d5ff;--ok:#33d17a;--warn:#ffb547;
+  --bg:#030712;--panel:#ffffff0d;--panel2:#ffffff16;--line:#ffffff1f;--text:#fff;--muted:#aeb8d6;--dim:#7f89a8;
+  --a1:#2f7bff;--a2:#22d3ee;--ok:#33d17a;--warn:#ffb547;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;line-height:1.5}
 a{color:inherit;text-decoration:none}
-.bgfx{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 80% -10%,#273bff55,transparent 40%),radial-gradient(circle at -10% 60%,#00e5ff2e,transparent 40%)}
+.bgfx{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 520px at 70% -10%,#1d4ed866,transparent 60%),radial-gradient(700px 420px at -10% 70%,#22d3ee26,transparent 60%)}
 .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 16px}
 /* nav */
 nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(18px);background:#050713cc;border-bottom:1px solid #ffffff10}
@@ -44,6 +44,17 @@ h1 span{background:linear-gradient(90deg,#fff,var(--a2),#8b7cff);-webkit-backgro
 .btn.ghost{background:var(--panel);border:1px solid var(--line);box-shadow:none}
 .trust{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px;color:var(--dim);font-size:13px}
 .trust b{color:#d5dbef}
+img.herologo{width:112px;height:112px;border-radius:28px;margin-bottom:14px;box-shadow:0 0 0 1px #3b82f655,0 18px 60px #2f7bff66;animation:glow 3.5s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 1px #22d3ee88,0 18px 80px #22d3ee66}}
+@media (prefers-reduced-motion:reduce){img.herologo{animation:none}}
+.chat .r{margin-left:auto;text-align:right;font-size:10px;color:var(--dim);flex:none}
+.chat .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.chat>div:nth-child(2){min-width:0}
+.chat.promo{background:#2f7bff14}
+.chat .tv{color:#7fb2ff;font-weight:700}
+.unr{display:inline-block;margin-top:3px;min-width:18px;padding:1px 6px;border-radius:9px;background:#2f7bff;color:#fff;font-weight:800;font-size:10px}
+img.av{object-fit:cover}
 /* phone mock */
 .mock{justify-self:center;width:min(240px,62vw);aspect-ratio:9/18.5;border-radius:42px;padding:12px;background:linear-gradient(145deg,#1b2140,#070a17);border:1px solid #ffffff22;box-shadow:0 40px 90px #000c,inset 0 0 0 6px #ffffff08;transform:rotate(-4deg)}
 .screen{height:100%;border-radius:32px;background:linear-gradient(180deg,#0b1030,#060918);overflow:hidden;display:flex;flex-direction:column}
@@ -111,7 +122,7 @@ html[lang="uz"] [data-lang="ru"],html[lang="ru"] [data-lang="uz"]{display:none!i
 <div class="bgfx"></div>
 
 <nav><div class="wrap">
-  <a class="brand" href="#top"><img class="logo" src="logo.svg" alt="">Xabarchi&nbsp;<span style="color:#00D5FF">uz</span></a>
+  <a class="brand" href="#top"><img class="logo" src="brand/xabarchi-icon-512.png" alt="">Xabarchi&nbsp;<span style="color:#00D5FF">uz</span></a>
   <div class="navlinks">
     <a class="hide-sm" href="#yuklab"><span data-lang="uz">Yuklab olish</span><span data-lang="ru">Скачать</span></a>
     <a class="hide-sm" href="#imkoniyatlar"><span data-lang="uz">Imkoniyatlar</span><span data-lang="ru">Возможности</span></a>
@@ -125,11 +136,11 @@ html[lang="uz"] [data-lang="ru"],html[lang="ru"] [data-lang="uz"]{display:none!i
 
 <header class="hero">
   <div>
-    <div class="tag">🛡 <span data-lang="uz">VPN'siz ulanish uchun ichki proxy</span><span data-lang="ru">Встроенный прокси — без VPN</span></div>
+    <img class="herologo" src="brand/xabarchi-icon-512.png" alt="Xabarchi uz"><br><div class="tag">🛡 <span data-lang="uz">VPN'siz, uzilishsiz ulanish</span><span data-lang="ru">Без VPN и без обрывов</span></div>
     <h1 data-lang="uz">Telegram,<br><span>to'siqlarsiz.</span></h1>
     <h1 data-lang="ru">Telegram,<br><span>без блокировок.</span></h1>
-    <p class="lead" data-lang="uz">Xabarchi — o'z hisobingiz, chatlaringiz va kanallaringiz bilan ishlaydigan Telegram mijozi. Ichki proxy o'zi ulanadi, VPN kerak emas. Soniyali vaqt, yuborish vaqti, qo'ng'iroqdan oldin so'rash va boshqa qulayliklar.</p>
-    <p class="lead" data-lang="ru">Xabarchi — клиент Telegram с вашим аккаунтом, чатами и каналами. Встроенный прокси подключается сам, VPN не нужен. Время с секундами, время отправки, подтверждение звонка и другие удобства.</p>
+    <p class="lead" data-lang="uz">Xabarchi uz — o'z hisobingiz, chatlaringiz va kanallaringiz bilan ishlaydigan tezkor mijoz. VPN kerak emas: ulanish o'zi topiladi, uzilsa o'zi tiklanadi. Ichida yangilanadi, rasmiy Telegram bilan yonma-yon turadi.</p>
+    <p class="lead" data-lang="ru">Xabarchi uz — быстрый клиент с вашим аккаунтом, чатами и каналами. VPN не нужен: подключение находится само и само восстанавливается. Обновляется внутри приложения, ставится рядом с Telegram.</p>
     <div class="cta">
       <a class="btn" href="#yuklab">⬇️ <span data-lang="uz">Bepul yuklab olish</span><span data-lang="ru">Скачать бесплатно</span></a>
     </div>
@@ -141,12 +152,12 @@ html[lang="uz"] [data-lang="ru"],html[lang="ru"] [data-lang="uz"]{display:none!i
   </div>
   <div class="mock" aria-hidden="true"><div class="screen">
     <div class="sbar"><b>Xabarchi</b><span>9:41</span></div>
-    <div class="proxy"><span class="dot"></span><span data-lang="uz">Proxy orqali ulandi · VPN shart emas</span><span data-lang="ru">Подключено через прокси · VPN не нужен</span></div>
-    <div class="chat"><div class="av" style="background:linear-gradient(135deg,#ff8a5c,#ff4f81)"></div><div><div class="t">Oila 👨‍👩‍👧</div><div class="s">Onam: Kechki ovqatga kel</div></div></div>
-    <div class="chat"><div class="av" style="background:linear-gradient(135deg,#5cc8ff,#6a5cff)"></div><div><div class="t">Ish guruhi</div><div class="s">Hisobot tayyor ✅</div></div></div>
-    <div class="chat"><div class="av" style="background:linear-gradient(135deg,#33d17a,#00b3a4)"></div><div><div class="t">Yangiliklar</div><div class="s">Yangi post bor 📢</div></div></div>
-    <div class="chat"><div class="av" style="background:linear-gradient(135deg,#ffd15c,#ff9f1c)"></div><div><div class="t">Do'stlar</div><div class="s">👻 o'qildi belgisi yuborilmadi</div></div></div>
-    <div class="chat"><div class="av" style="background:linear-gradient(135deg,#b06cff,#ff6cd9)"></div><div><div class="t">Saqlangan xabarlar</div><div class="s">🗑 O'chirilgan xabar saqlandi</div></div></div>
+    <div class="proxy"><span class="dot"></span><span data-lang="uz">Ulandi · VPN shart emas</span><span data-lang="ru">Подключено · VPN не нужен</span></div>
+    <div class="chat promo"><img class="av" src="brand/xabarchi-icon-512.png" alt=""><div><div class="nm">Xabarchi yangiliklari</div><div class="s">Yangi versiya chiqdi 🚀</div></div><div class="r tv"><span data-lang="uz">Tavsiya</span><span data-lang="ru">Реклама</span></div></div>
+    <div class="chat"><img class="av" src="brand/xabarchi-icon-512.png" alt=""><div><div class="nm">Xabarchi uz</div><div class="s">Assalomu alaykum! Yangilik…</div></div><div class="r">12:30<br><span class="unr">1</span></div></div>
+    <div class="chat"><div class="av" style="background:linear-gradient(135deg,#ff8a5c,#ff4f81)"></div><div><div class="nm">Oila 👨‍👩‍👧</div><div class="s">Onam: Kechki ovqatga kel</div></div><div class="r">12:05</div></div>
+    <div class="chat"><div class="av" style="background:linear-gradient(135deg,#5cc8ff,#2f7bff)"></div><div><div class="nm">Ish guruhi</div><div class="s">Hisobot tayyor ✅</div></div><div class="r">11:48</div></div>
+    <div class="chat"><div class="av" style="background:linear-gradient(135deg,#33d17a,#00b3a4)"></div><div><div class="nm">Do'stlar</div><div class="s">Ertaga uchrashamizmi?</div></div><div class="r">10:12</div></div>
   </div></div>
 </header>
 
@@ -158,7 +169,7 @@ html[lang="uz"] [data-lang="ru"],html[lang="ru"] [data-lang="uz"]{display:none!i
 
   <div class="dl">
     <div class="card" id="card-android">
-      <div class="ic">🤖</div>
+      <div class="ic"><img src="brand/xabarchi-icon-512.png" alt="" style="width:56px;height:56px;border-radius:14px"></div>
       <h3>Android</h3>
       <p data-lang="uz">Eng to'liq versiya: VPN'siz proxy, avtomatik almashtirish va barcha Xabarchi sozlamalari.</p>
       <p data-lang="ru">Самая полная версия: прокси без VPN, автопереключение и все настройки Xabarchi.</p>
@@ -175,7 +186,7 @@ html[lang="uz"] [data-lang="ru"],html[lang="ru"] [data-lang="uz"]{display:none!i
   <p class="sub" data-lang="uz">Hisobingiz, chatlar, kanallar, qo'ng'iroqlar — hammasi o'sha. Xabarchi faqat qo'shimcha beradi. Har bir funksiya Sozlamalar → Xabarchi bo'limida yoqiladi.</p>
   <p class="sub" data-lang="ru">Ваш аккаунт, чаты, каналы, звонки — всё то же. Xabarchi только добавляет. Каждая функция включается в Настройки → Xabarchi.</p>
   <div class="feat">
-    <div class="f"><b>🛡</b><h4 data-lang="uz">VPN'siz ulanish</h4><h4 data-lang="ru">Без VPN</h4><p data-lang="uz">Ichki proxy ro'yxati har soatda yangilanadi. Ishlaydiganini o'zi topadi, bloklansa 5 soniyada keyingisiga o'tadi.</p><p data-lang="ru">Список прокси обновляется каждый час. Сам находит рабочий и за 5 секунд переключается при блокировке.</p><span class="pill on" data-lang="uz">Doim yoqiq</span><span class="pill on" data-lang="ru">Всегда включено</span></div>
+    <div class="f"><b>🛡</b><h4 data-lang="uz">VPN'siz ulanish</h4><h4 data-lang="ru">Без VPN</h4><p data-lang="uz">Bir nechta ulanish serveri: biri ishlamasa, ilova o'zi boshqasiga o'tadi va keyin o'zi qaytadi.</p><p data-lang="ru">Несколько серверов подключения: если один не работает, приложение само переходит на другой и само возвращается.</p><span class="pill on" data-lang="uz">Doim yoqiq</span><span class="pill on" data-lang="ru">Всегда включено</span></div>
     <div class="f"><b>👻</b><h4 data-lang="uz">Ko'rinmas rejim</h4><h4 data-lang="ru">Режим невидимки</h4><p data-lang="uz">"O'qildi" belgisi va "yozmoqda…" yuborilmaydi, onlayn ko'rinmaysiz. Faqat admin ruxsat bergan hisoblarda.</p><p data-lang="ru">Не отправляются «прочитано» и «печатает…», вы не в сети. Только для аккаунтов, которым разрешил администратор.</p><span class="pill" data-lang="uz">Ruxsat bilan</span><span class="pill" data-lang="ru">По разрешению</span></div>
     <div class="f"><b>👀</b><h4 data-lang="uz">Yashirin story</h4><h4 data-lang="ru">Скрытые истории</h4><p data-lang="uz">Story'larni ko'rganingiz egasiga bilinmaydi.</p><p data-lang="ru">Автор не узнает, что вы смотрели историю.</p><span class="pill" data-lang="uz">Ixtiyoriy</span><span class="pill" data-lang="ru">По желанию</span></div>
     <div class="f"><b>🗑</b><h4 data-lang="uz">O'chirilganlar saqlanadi</h4><h4 data-lang="ru">Удалённые сохраняются</h4><p data-lang="uz">Suhbatdosh xabarni o'chirsa ham, sizning telefoningizda qoladi.</p><p data-lang="ru">Даже если собеседник удалит сообщение, у вас оно останется.</p><span class="pill" data-lang="uz">Ixtiyoriy</span><span class="pill" data-lang="ru">По желанию</span></div>
@@ -210,14 +221,14 @@ html[lang="uz"] [data-lang="ru"],html[lang="ru"] [data-lang="uz"]{display:none!i
   <details><summary><span data-lang="uz">Bu rasmiy Telegram'mi?</span><span data-lang="ru">Это официальный Telegram?</span></summary><p data-lang="uz">Yo'q, bu norasmiy mijoz. Telegram bunday ilovalarga ruxsat beradi. Ko'rinmas rejim kabi Telegram qoidalariga zid bo'lishi mumkin funksiyalar hammaga berilmaydi: ular faqat admin ruxsat bergan hisoblarda ochiladi.</p><p data-lang="ru">Нет, это неофициальный клиент. Telegram разрешает такие приложения. Функции вроде невидимки, которые могут нарушать правила Telegram, доступны не всем: только аккаунтам, которым разрешил администратор.</p></details>
   <details><summary><span data-lang="uz">Rasmiy Telegram'ni o'chirishim kerakmi?</span><span data-lang="ru">Нужно ли удалять официальный Telegram?</span></summary><p data-lang="uz">Yo'q. Xabarchi alohida ilova — ikkalasi ham turadi va bir hisob bilan ishlaydi.</p><p data-lang="ru">Нет. Xabarchi — отдельное приложение, оба работают с одним аккаунтом.</p></details>
   <details><summary><span data-lang="uz">VPN'siz ulanmasa nima qilay?</span><span data-lang="ru">Что делать, если не подключается без VPN?</span></summary><p data-lang="uz">Sozlamalar → Xabarchi → Proxy ro'yxati bo'limida ishlayotgan (yashil) proxy'ni tanlang. Ro'yxat har soatda yangilanadi.</p><p data-lang="ru">Откройте Настройки → Xabarchi → Список прокси и выберите рабочий (зелёный). Список обновляется каждый час.</p></details>
-  <details><summary><span data-lang="uz">Pullikmi?</span><span data-lang="ru">Это платно?</span></summary><p data-lang="uz">Yo'q, butunlay bepul.</p><p data-lang="ru">Нет, полностью бесплатно.</p></details>
+  <details><summary><span data-lang="uz">Pullikmi?</span><span data-lang="ru">Это платно?</span></summary><p data-lang="uz">Yuklab olish bepul. Agar obuna yoqilsa, narxi ilovada oldindan ko'rsatiladi.</p><p data-lang="ru">Скачать бесплатно. Если включится подписка, цена заранее показывается в приложении.</p></details>
 </section>
 
 </div>
 </main>
 
 <footer><div class="wrap">
-  <div class="brand"><img class="logo" src="logo.svg" alt="">Xabarchi&nbsp;<span style="color:#00D5FF">uz</span></div>
+  <div class="brand"><img class="logo" src="brand/xabarchi-icon-512.png" alt="">Xabarchi&nbsp;<span style="color:#00D5FF">uz</span></div>
   <p data-lang="uz">Xabarchi — Telegram Messenger ochiq kodiga asoslangan norasmiy mijoz (GPL). Telegram bilan rasmiy aloqasi yo'q. Telegram API'dan foydalanadi. Reklama: ilovada Xabarchi'ning o'z reklamasi va Telegram'ning homiy xabarlari ko'rinadi.</p>
   <p data-lang="ru">Xabarchi — неофициальный клиент на основе открытого кода Telegram Messenger (GPL). Не связан с Telegram официально. Использует Telegram API. Реклама: в приложении показывается собственная реклама Xabarchi и спонсорские сообщения Telegram.</p>
   <p><a href="https://github.com/Abdulaziz0196/abugram-android">Android kodi</a></p>
