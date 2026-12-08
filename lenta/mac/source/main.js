@@ -6,7 +6,7 @@ const fs = require('fs');
 const { Engine } = require('./engine');
 
 let win = null, bwin = null, engine, prefFile;
-let pref = { sound: true, wasOn: false, system: false, auto: false };
+let pref = { sound: true, wasOn: false, system: false, auto: false, servers: '' };
 let state = 'off'; // off | searching | on | error
 let info = { tested: 0, total: 0, found: 0, proxy: '', yt: -1, msg: '' };
 
@@ -98,7 +98,7 @@ function wireEngine() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 400, height: 680, resizable: false, maximizable: false, fullscreenable: false, title: 'Lenta VPN',
+    width: 400, height: 740, resizable: false, maximizable: false, fullscreenable: false, title: 'Lenta VPN',
     backgroundColor: '#000000', titleBarStyle: 'hiddenInset', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true }
   });
@@ -110,6 +110,7 @@ function createWindow() {
 ipcMain.on('state', e => { e.returnValue = JSON.stringify({ state, info, pref }); });
 ipcMain.on('toggle', () => { if (state === 'off' || state === 'error') turnOn(); else turnOff(); });
 ipcMain.on('pref', (e, k, v) => { if (k === 'sound') { pref.sound = !!v; savePref(); } });
+ipcMain.on('servers', (e, txt) => { pref.servers = String(txt || '').slice(0, 4000); savePref(); engine.setServers(pref.servers); push(); });
 ipcMain.on('open', (e, u) => { openBrowser(String(u)); });
 ipcMain.on('system', async (e, v) => {
   pref.system = !!v; savePref();
@@ -131,6 +132,7 @@ app.whenReady().then(() => {
   loadPref();
   if (pref.wasOn) pref.system = true; // oldingi versiyada tizim proksisi yoqilgan — shunday qoladi
   engine = new Engine(app.getPath('userData'));
+  engine.setServers(pref.servers || '');
   wireEngine();
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { role: 'appMenu', label: 'Lenta VPN' },

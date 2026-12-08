@@ -5,6 +5,14 @@ import android.os.Handler;
 import android.os.Looper;
 
 import java.io.ByteArrayOutputStream;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import javax.crypto.Cipher;
+import javax.crypto.Mac;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import android.util.Base64;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -61,7 +69,7 @@ class ProxyEngine {
     }
 
     static final String SITE_LIST = "https://abdulaziz0196.github.io/tashlanov.ru/lenta/proxies.txt";
-    static final int HTTP = 0, SOCKS4 = 4, SOCKS5 = 5, DIRECT = -1;
+    static final int HTTP = 0, SOCKS4 = 4, SOCKS5 = 5, SS = 6, DIRECT = -1;
 
     /** Manba: manzil, sxemasiz qatorlar turi, navbat (1 — yangi/tekshirilgan, avval sinaladi), nechta olinadi. */
     static final class Src {
@@ -116,9 +124,194 @@ class ProxyEngine {
         final int port;
         volatile long ms = Long.MAX_VALUE;
         final AtomicInteger fails = new AtomicInteger();
+        int keyLen;       // Shadowsocks: kalit/salt uzunligi (16 yoki 32)
+        byte[] mkey;      // Shadowsocks: paroldan olingan asosiy kalit
 
         Up(int type, String host, int port) { this.type = type; this.host = host; this.port = port; }
-        String key() { return type == DIRECT ? "direct://" : (type == SOCKS5 ? "socks5://" : type == SOCKS4 ? "socks4://" : "http://") + host + ":" + port; }
+        String key() { return type == DIRECT ? "direct://" : (type == SS ? "ss://" : type == SOCKS5 ? "socks5://" : type == SOCKS4 ? "socks4://" : "http://") + host + ":" + port; }
+    }
+
+    // ------------------------------------------------------------ Shadowsocks (AEAD, SIP004): o'z serveringiz uchun
+    private static byte[] evpKey(String pw, int len) throws GeneralSecurityException {
+        MessageDigest md = MessageDigest.getInstance("MD5");
+        byte[] out = new byte[0], prev = new byte[0], p = pw.getBytes(StandardCharsets.UTF_8);
+        while (out.length < len) {
+            md.reset(); md.update(prev); md.update(p); prev = md.digest();
+            byte[] n = new byte[out.length + prev.length];
+            System.arraycopy(out, 0, n, 0, out.length); System.arraycopy(prev, 0, n, out.length, prev.length); out = n;
+        }
+        byte[] k = new byte[len]; System.arraycopy(out, 0, k, 0, len); return k;
+    }
+
+    private static String b64(String t) {
+        try { return new String(Base64.decode(t.replace('-', '+').replace('_', '/'), Base64.DEFAULT), StandardCharsets.UTF_8); } catch (Exception e) { return ""; }
+    }
+
+    /** ss://method:parol@host:port yoki ss://BASE64(method:parol)@host:port (#nom ixtiyoriy). Faqat AES-GCM. */
+    static Up parseSS(String line) {
+        try {
+            line = line.trim();
+            if (!line.regionMatches(true, 0, "ss://", 0, 5)) return null;
+            String rest = line.substring(5);
+            int h = rest.indexOf('#'); if (h >= 0) rest = rest.substring(0, h);
+            int q = rest.indexOf('?'); if (q >= 0) rest = rest.substring(0, q);
+            if (rest.endsWith("/")) rest = rest.substring(0, rest.length() - 1);
+            String cred, hp;
+            int at = rest.lastIndexOf('@');
+            if (at >= 0) {
+                cred = rest.substring(0, at); hp = rest.substring(at + 1);
+                cred = cred.contains(":") ? java.net.URLDecoder.decode(cred.replace("+", "%2B"), "UTF-8") : b64(cred);
+            } else {
+                String d = b64(rest); int a2 = d.lastIndexOf('@'); if (a2 < 0) return null;
+                cred = d.substring(0, a2); hp = d.substring(a2 + 1);
+            }
+            int ci = cred.indexOf(':'); if (ci < 0) return null;
+            String method = cred.substring(0, ci).toLowerCase(), pw = cred.substring(ci + 1);
+            int keyLen = method.equals("aes-256-gcm") ? 32 : method.equals("aes-128-gcm") ? 16 : 0;
+            int pi = hp.lastIndexOf(':'); if (pi < 0 || keyLen == 0 || pw.isEmpty()) return null;
+            String host = hp.substring(0, pi).replace("[", "").replace("]", "");
+            int port = Integer.parseInt(hp.substring(pi + 1));
+            if (host.isEmpty() || port <= 0 || port > 65535) return null;
+            Up u = new Up(SS, host, port);
+            u.keyLen = keyLen; u.mkey = evpKey(pw, keyLen);
+            return u;
+        } catch (Exception e) { return null; }
+    }
+
+    private static final class SsCrypt {
+        final byte[] sub; final byte[] nonce = new byte[12];
+        SsCrypt(byte[] key, byte[] salt, int len) throws GeneralSecurityException {
+            Mac m = Mac.getInstance("HmacSHA1");
+            m.init(new SecretKeySpec(salt, "HmacSHA1")); byte[] prk = m.doFinal(key);      // HKDF-extract
+            m.init(new SecretKeySpec(prk, "HmacSHA1"));                                      // HKDF-expand
+            byte[] info = "ss-subkey".getBytes(StandardCharsets.US_ASCII), out = new byte[0], t = new byte[0];
+            for (int i = 1; out.length < len; i++) {
+                m.update(t); m.update(info); m.update((byte) i); t = m.doFinal();
+                byte[] n = new byte[out.length + t.length]; System.arraycopy(out, 0, n, 0, out.length); System.arraycopy(t, 0, n, out.length, t.length); out = n;
+            }
+            sub = new byte[len]; System.arraycopy(out, 0, sub, 0, len);
+        }
+        private void inc() { for (int i = 0; i < 12; i++) { nonce[i]++; if (nonce[i] != 0) break; } }
+        byte[] run(int mode, byte[] in, int off, int len) throws GeneralSecurityException {
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(mode, new SecretKeySpec(sub, "AES"), new GCMParameterSpec(128, nonce));
+            byte[] r = c.doFinal(in, off, len); inc(); return r;
+        }
+    }
+
+    /** Shifrlangan SS oqimini oddiy Socket kabi ko'rsatadi (pipe() o'zgarishsiz ishlaydi). */
+    private static final class SsSocket extends Socket {
+        private final Socket raw; private final InputStream rin; private final OutputStream rout;
+        private final byte[] key; private final int keyLen;
+        private SsCrypt enc, dec; private byte[] plain = new byte[0]; private int pos;
+        private volatile boolean closed;
+
+        SsSocket(Socket raw, byte[] key, int keyLen, byte[] header) throws IOException {
+            this.raw = raw; this.key = key; this.keyLen = keyLen;
+            this.rin = raw.getInputStream(); this.rout = raw.getOutputStream();
+            try {
+                byte[] salt = new byte[keyLen]; new SecureRandom().nextBytes(salt);
+                enc = new SsCrypt(key, salt, keyLen);
+                rout.write(salt); writeChunks(header, 0, header.length); rout.flush();
+            } catch (GeneralSecurityException e) { throw new IOException(e); }
+        }
+
+        private void writeChunks(byte[] b, int off, int len) throws IOException {
+            try {
+                while (len > 0) {
+                    int n = Math.min(len, 0x3fff);
+                    rout.write(enc.run(Cipher.ENCRYPT_MODE, new byte[]{(byte) (n >> 8), (byte) n}, 0, 2));
+                    rout.write(enc.run(Cipher.ENCRYPT_MODE, b, off, n));
+                    off += n; len -= n;
+                }
+            } catch (GeneralSecurityException e) { throw new IOException(e); }
+        }
+
+        /** Keyingi shifrlangan bo'lakni o'qiydi; false — oqim toza tugadi. */
+        private boolean fill() throws IOException {
+            try {
+                if (dec == null) {
+                    byte[] salt = new byte[keyLen]; int got = 0;
+                    while (got < keyLen) { int k = rin.read(salt, got, keyLen - got); if (k < 0) { if (got == 0) return false; throw new IOException("eof"); } got += k; }
+                    dec = new SsCrypt(key, salt, keyLen);
+                }
+                byte[] hd = new byte[18]; int got = 0;
+                while (got < 18) { int k = rin.read(hd, got, 18 - got); if (k < 0) { if (got == 0) return false; throw new IOException("eof"); } got += k; }
+                byte[] lb = dec.run(Cipher.DECRYPT_MODE, hd, 0, 18);
+                int n = (((lb[0] & 0xff) << 8) | (lb[1] & 0xff)) & 0x3fff;
+                byte[] body = readN(rin, n + 16);
+                plain = dec.run(Cipher.DECRYPT_MODE, body, 0, n + 16); pos = 0;
+                return true;
+            } catch (GeneralSecurityException e) { throw new IOException("ss auth", e); }
+        }
+
+        private final InputStream in = new InputStream() {
+            @Override public int read() throws IOException { byte[] one = new byte[1]; int n = read(one, 0, 1); return n < 0 ? -1 : (one[0] & 0xff); }
+            @Override public int read(byte[] b, int off, int len) throws IOException {
+                while (pos >= plain.length) if (!fill()) return -1;
+                int n = Math.min(len, plain.length - pos); System.arraycopy(plain, pos, b, off, n); pos += n; return n;
+            }
+        };
+        private final OutputStream out = new OutputStream() {
+            @Override public void write(int b) throws IOException { write(new byte[]{(byte) b}, 0, 1); }
+            @Override public void write(byte[] b, int off, int len) throws IOException { writeChunks(b, off, len); }
+            @Override public void flush() throws IOException { rout.flush(); }
+        };
+
+        @Override public InputStream getInputStream() { return in; }
+        @Override public OutputStream getOutputStream() { return out; }
+        @Override public void setSoTimeout(int t) throws java.net.SocketException { raw.setSoTimeout(t); }
+        @Override public void setTcpNoDelay(boolean on) throws java.net.SocketException { raw.setTcpNoDelay(on); }
+        @Override public boolean isClosed() { return closed || raw.isClosed(); }
+        @Override public boolean isConnected() { return raw.isConnected(); }
+        @Override public synchronized void close() throws IOException { closed = true; raw.close(); }
+    }
+
+    private static byte[] ssHeader(String host, int port) {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        if (host.matches("\\d{1,3}(\\.\\d{1,3}){3}")) { b.write(1); for (String p : host.split("\\.")) b.write(Integer.parseInt(p)); }
+        else { byte[] hb = host.getBytes(StandardCharsets.US_ASCII); b.write(3); b.write(hb.length); b.write(hb, 0, hb.length); }
+        b.write((port >> 8) & 0xff); b.write(port & 0xff);
+        return b.toByteArray();
+    }
+
+    private final List<Up> own = new CopyOnWriteArrayList<>();
+
+    /** O'z serverlaringiz (ss://... — har qatorda bittadan). Ishlasa — ochiq proksilar umuman ishlatilmaydi. */
+    private String lastServers = "";
+
+    void setServers(String text) {
+        String norm = text == null ? "" : text.trim();
+        if (norm.equals(lastServers)) return;
+        lastServers = norm;
+        List<Up> list = new ArrayList<>();
+        Set<String> keys = new java.util.HashSet<>();
+        if (text != null) for (String line : text.split("\\s+")) { Up u = parseSS(line); if (u != null && keys.add(u.key())) list.add(u); }
+        own.clear(); own.addAll(list);
+        for (Up u : list) byKey.put(u.key(), u);
+        if (running) {
+            for (Up g : new ArrayList<>(good)) if (g.type == SS) good.remove(g);
+            if (primary != null && primary.type == SS) primary = null;
+            if (good.isEmpty()) { ready = false; readyScheduled = false; stickyTesting = false; }
+            io.execute(this::search);
+        }
+    }
+
+    private boolean hasOwnGood() { for (Up g : good) if (g.type == SS) return true; return false; }
+
+    private boolean searchOwn() {
+        List<Thread> ts = new ArrayList<>();
+        for (final Up u : own) {
+            Thread t = new Thread(() -> {
+                long ms = test(u);
+                tested.incrementAndGet();
+                if (ms > 0) { u.ms = ms; if (!good.contains(u)) addGood(u); }
+            });
+            t.start(); ts.add(t);
+        }
+        for (Thread t : ts) try { t.join(); } catch (InterruptedException ignored) { }
+        report(true);
+        return hasOwnGood();
     }
 
     private final Context ctx;
@@ -229,6 +422,11 @@ class ProxyEngine {
             final Up p = primary;
             if (p == null) { h.postDelayed(this, HEALTH_MS); return; }
             io.execute(() -> {
+                for (Up u : own) {
+                    if (good.contains(u)) continue;
+                    long m2 = test(u);
+                    if (m2 > 0) { u.ms = m2; addGood(u); if (primary != null && primary.type != SS) { primary = u; final String hh = u.host; h.post(() -> l.onSwitch(hh)); } }
+                }
                 long ms = test(p);
                 h.post(() -> {
                     if (ms > 0) { p.ms = ms; healthFails = 0; }
@@ -263,6 +461,7 @@ class ProxyEngine {
         if (searching || !running) return;
         searching = true;
         try {
+            if (!own.isEmpty() && searchOwn()) return;
             if (pending.isEmpty()) {
                 loadCached();
                 loading = true;
@@ -396,6 +595,7 @@ class ProxyEngine {
     }
 
     private void addGood(Up u) {
+        if (good.contains(u)) return;
         good.add(u);
         sortGood();
         // asosiy proksi faqat bo'sh bo'lsa tanlanadi — tezrog'i topilsa ham IP'ni almashtirmaymiz
@@ -419,7 +619,7 @@ class ProxyEngine {
 
     private void sortGood() {
         List<Up> c = new ArrayList<>(good);
-        Collections.sort(c, (a, b) -> Long.compare(a.ms, b.ms));
+        Collections.sort(c, (a, b) -> a.type == b.type || (a.type != SS && b.type != SS) ? Long.compare(a.ms, b.ms) : (a.type == SS ? -1 : 1));
         good.clear();
         good.addAll(c);
     }
@@ -527,7 +727,7 @@ class ProxyEngine {
                 // YouTube/Google: avval to'g'ridan-to'g'ri (sayt nomi yashirilgan holda) — to'liq tezlik, proksisiz
                 // video oqimlari (googlevideo) sekinlashtirilgan bo'lsa — to'g'ridan-to'g'ri emas, proksi orqali
                 boolean video = isVideoHost(host);
-                if (isGoogleHost(host) && !Boolean.FALSE.equals(directYt) && !(video && Boolean.FALSE.equals(directVideo))) order.add(DIRECT_UP);
+                if (isGoogleHost(host) && !Boolean.FALSE.equals(directYt) && !(video && Boolean.FALSE.equals(directVideo)) && !hasOwnGood()) order.add(DIRECT_UP);
                 // Instagram'ning barcha manzillari (CDN ham) — faqat proksi orqali: Rossiyada ular bloklangan,
                 // to'g'ridan-to'g'ri urinish sahifa yuklanishini to'xtatib qo'yardi (v5.1 dagi xato)
                 Up p = primary;
@@ -651,6 +851,11 @@ class ProxyEngine {
         Socket s = new Socket();
         try {
             s.setTcpNoDelay(true);
+            if (u.type == SS) {
+                s.connect(new InetSocketAddress(u.host, u.port), Math.min(timeout, 5000));
+                s.setSoTimeout(timeout);
+                return new SsSocket(s, u.mkey, u.keyLen, ssHeader(host, port)); // DNS server tomonda hal qilinadi
+            }
             if (u.type == DIRECT) {
                 String ip = resolve(host);
                 s.connect(new InetSocketAddress(ip != null ? ip : host, port), Math.min(timeout, 5000));
@@ -807,8 +1012,8 @@ class ProxyEngine {
     private void saveGood() {
         StringBuilder b = new StringBuilder();
         Up p = primary;
-        if (p != null) b.append(p.key()).append('\n');
-        for (Up u : good) if (u != p) b.append(u.key()).append('\n');
+        if (p != null && p.type != SS) b.append(p.key()).append('\n');
+        for (Up u : good) if (u != p && u.type != SS) b.append(u.key()).append('\n');
         if (b.length() == 0) return;
         try (FileOutputStream o = new FileOutputStream(cacheFile())) { o.write(b.toString().getBytes(StandardCharsets.UTF_8)); } catch (Exception ignored) { }
     }
