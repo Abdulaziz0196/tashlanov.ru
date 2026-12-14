@@ -15,3 +15,8 @@ Raundlar, do‘kon, haqiqiy qurollar, shahar xaritasi, granatalar, botlar, senso
 
 "AK 47 Glory" — Long Nguyễn (https://sketchfab.com/LongNguyen89), litsenziya CC BY 4.0: https://sketchfab.com/3d-models/ak-47-glory-150cd500ea2f435ba025efef28343695
 O'zgarishlar: Blender'da yo'nalishi, o'lchami va markazi o'yinga moslashtirildi (`game/models/ak47.glb`).
+
+### Askar modeli (CC BY 4.0)
+
+"POLICE" — masterhemanth22 (https://sketchfab.com/masterhemanth22), litsenziya CC BY 4.0: https://sketchfab.com/3d-models/police-5218a3c06df34c30aa20664b705388c0
+O'zgarishlar: Blender'da yengillashtirildi (taxminan 70% kam uchburchak), teksturalar kichraytirildi va uchta holatda (turish, chap qadam, o'ng qadam) qotirildi (`game/models/police.glb`).
