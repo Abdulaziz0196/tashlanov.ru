@@ -254,7 +254,7 @@ body.inmenu #game .hud,body.inmenu #game .btn,body.inmenu #slots,body.inmenu #jo
   <input type="range" id="sens" min="0.3" max="3" step="0.1" value="1">
   <div class="go" id="resume">DAVOM ETISH</div>
   <div class="go gray" id="setBtn2">⚙ SOZLAMALAR</div>
-  <input class="inp" id="con" placeholder="konsol" autocomplete="off" autocapitalize="off" style="width:100%;margin-top:10px;opacity:.45;font-size:12px;padding:7px">
+  <input class="inp" id="con" placeholder="konsol (sv_cheats 1)" autocomplete="off" autocapitalize="off" style="width:100%;margin-top:10px;opacity:.45;font-size:12px;padding:7px">
   <div class="go gray" id="quit">BOSH MENYU</div>
 </div></div>
 
@@ -2108,10 +2108,11 @@ $('start').addEventListener('click',()=>{initAudio();goFull();netQuit();begin();
 $('hostBtn').addEventListener('click',()=>{initAudio();myName();netQuit();G.mode=0;hostOpen(()=>{goFull();begin();P.name=NET.name;});});
 $('joinBtn').addEventListener('click',()=>{initAudio();myName();const c=$('code').value.trim().toUpperCase();if(c.length<5){netMsg('5 belgili xona kodini kiriting.');return;}netQuit();goFull();clientJoin(c);});
 try{const n=localStorage.getItem('aj_name');if(n)$('pname').value=n;}catch(e){}
-function cheatCmd(){const c=$('cheats');c.hidden=!c.hidden;if(c.hidden){for(const k in CH)CH[k]=false;c.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));}return c.hidden?'off':'on';}
+function cheatCmd(on){const c=$('cheats');c.hidden=on===undefined?!c.hidden:!on;if(c.hidden){for(const k in CH)CH[k]=false;c.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));}return c.hidden?'off':'on';}
 Object.defineProperty(window,'cheat',{get:cheatCmd});
-$('con').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){if(e.target.value.trim().toLowerCase()==='cheat')cheatCmd();e.target.value='';e.target.blur();}});
-$('con').addEventListener('input',e=>{if(e.target.value.trim().toLowerCase()==='cheat'){cheatCmd();e.target.value='';e.target.blur();}});
+$('con').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){conCmd(e.target.value);e.target.value='';e.target.blur();}});
+function conCmd(v){v=v.trim().toLowerCase().replace(/\s+/g,' ');if(v==='cheat')cheatCmd();else if(v==='sv_cheats 1')cheatCmd(true);else if(v==='sv_cheats 0')cheatCmd(false);}
+$('con').addEventListener('input',e=>{const v=e.target.value.trim().toLowerCase();if(v==='cheat'||v==='sv_cheats 1'||v==='sv_cheats 0'){conCmd(v);e.target.value='';e.target.blur();}});
 document.querySelectorAll('[data-gy="on"]').forEach(o=>o.addEventListener('click',()=>gyroSet(!GY.on)));
 $('gyInv').addEventListener('click',e=>{GY.inv=!GY.inv;e.currentTarget.classList.toggle('sel',GY.inv);});
 $('gsens').addEventListener('input',e=>{GY.sens=+e.target.value;});
