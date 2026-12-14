@@ -1113,8 +1113,8 @@ function vmAnimate(dt,def){
       vmL.position.copy(kf(t,[[0,S],[.13,W],[.3,D],[.5,D],[.64,W],[.71,W],[.83,B],[.9,Bp],[.94,B],[1,S]]));
       vmMag.visible=t>.12&&t<.69;if(t>.64&&t<.71)py+=.012;if(t>.84&&t<.93){pz+=.025;rx+=.05;}}
   }
-  if(inspT>0){inspT-=dt;const t=clamp(1-inspT/2.8,0,1),a=Math.sin(Math.min(1,t*5)*1.5708)*Math.sin(Math.min(1,(1-t)*5)*1.5708); // qurolni aylantirib ko'rish
-    ry+=a*Math.cos(t*Math.PI)*1.1;rz+=a*Math.sin(t*Math.PI*2)*.4;rx+=a*-.15;px-=a*.11;py+=a*.05;
+  if(inspT>0){inspT-=dt;const t=clamp(1-inspT/3.4,0,1),a=Math.sin(Math.min(1,t*5)*1.5708)*Math.sin(Math.min(1,(1-t)*5)*1.5708); // qurolni aylantirib ko'rish
+    ry+=a*Math.cos(t*Math.PI)*1.1;rz+=a*Math.sin(t*Math.PI*2)*.4;rx+=a*-.15;const tz=knife?-.36:-.3-vmLen*.1;pz+=(tz-pz)*a*.9;px+=(-.02-px)*a*.7;py+=((knife?.0:-.1)-py)*a*.7;
     if(knife&&t<.35)rx+=t/.35*Math.PI*2;}
   if(knife&&vmSw>0){vmSw=Math.max(0,vmSw-dt*(vmStab?2.4:3.8));const k=vmSw,e=Math.sin(k*Math.PI);
     if(vmStab){pz-=e*.3;rx-=e*.25;px-=e*.08;}else{ry+=vmSwDir*(k-.5)*2.4;px-=vmSwDir*(k-.5)*.34;rz+=vmSwDir*e*.6;pz-=e*.14;py+=e*.03;}}
@@ -2078,7 +2078,7 @@ function act(a,down,el){
   else if(a==='crouch'){input.crouch=!input.crouch;$('bCrouch').classList.toggle('on',input.crouch);}
   else if(a==='reload')startReload(P);
   else if(a==='scope'){const d=curDef(P);if(d&&d.cat==='knife'){if(P.fireCd<=0){knifeStab=true;playerFire();}}else if(zoomOf(d)&&P.reloadT<=0)input.scope=!input.scope;}
-  else if(a==='inspect'){if(P.alive&&P.reloadT<=0&&!input.scope&&inspT<=0)inspT=2.8;}
+  else if(a==='inspect'){if(P.alive&&P.reloadT<=0&&!input.scope&&inspT<=0)inspT=3.4;}
   else if(a==='spray')doSpray();
   else if(a==='drop'){if(P.alive&&P.slot==='pri'&&P.inv.pri){if(NET.mode==='client'){if(NET.host&&NET.host.open)NET.host.send({t:'dp'});P.inv.pri=null;switchSlot(P,'sec');}else dropWeapon(P,'pri',true);}}
   else if(a==='pick'){if(P.alive&&pickNear){if(NET.mode==='client'){if(NET.host&&NET.host.open)NET.host.send({t:'pk',id:pickNear.id});}else takeDrop(P,pickNear);pickNear=null;pickT=0;$('bPick').style.display='none';}}
