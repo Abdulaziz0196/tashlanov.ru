@@ -10,3 +10,8 @@ Raundlar, do‘kon, haqiqiy qurollar, shahar xaritasi, granatalar, botlar, senso
 - Qurol modellari: Quaternius, "Ultimate Gun Pack" (CC0) — https://opengameart.org/content/low-poly-guns-pack
 - three.js (MIT)
 - Yorug'lik xaritalari: Blender 5.3 Cycles bilan hisoblangan (`game/lightmaps.js`). Shahar geometriyasi o'zgarsa, qayta hisoblash kerak — aks holda o'yin o'zi real vaqtdagi soyalarga qaytadi.
+
+### AK-47 modeli (CC BY 4.0)
+
+"AK 47 Glory" — Long Nguyễn (https://sketchfab.com/LongNguyen89), litsenziya CC BY 4.0: https://sketchfab.com/3d-models/ak-47-glory-150cd500ea2f435ba025efef28343695
+O'zgarishlar: Blender'da yo'nalishi, o'lchami va markazi o'yinga moslashtirildi (`game/models/ak47.glb`).
