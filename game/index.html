@@ -837,8 +837,55 @@ function modelGeo(key){const src=ASSET.guns[key],sc=MSC[key]||.162,out={parts:[]
     for(let n=0;n<ix.length;n++){const a=ix[n]*3;p[n*3]=v[a+2]*sc*1.25;p[n*3+1]=(v[a+1]-.35)*sc;p[n*3+2]=-(v[a]-.15)*sc;if(v[a]>maxX)maxX=v[a];}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.computeVertexNormals();planarUV(geo);out.parts.push([geo,GM[MMAP[k]]||GM.metal]);}
   out.len=(maxX-.15)*sc;return out;}
+/* --- pichoqlar: silliq egri tig'lar (Shape + Extrude), yumaloq dastalar --- */
+const kcyl=(r,l,x,y,z,m)=>{const g=new THREE.CylinderGeometry(r,r,l,24);g.rotateX(Math.PI/2);g.translate(x,y,z);return[g,m];};
+const kcap=(r,l,x,y,z,m,sx,sy)=>{const g=new THREE.CapsuleGeometry(r,l,8,24);g.rotateX(Math.PI/2);if(sx)g.scale(sx,sy||1,1);g.translate(x,y,z);return[g,m];};
+const kcx=(r,l,x,y,z,m)=>{const g=new THREE.CylinderGeometry(r,r,l,24);g.rotateZ(Math.PI/2);g.translate(x,y,z);return[g,m];};
+const ksph=(r,x,y,z,m,sx,sy,sz)=>{const g=new THREE.SphereGeometry(r,20,14);g.scale(sx||1,sy||1,sz||1);g.translate(x,y,z);return[g,m];};
+const kringX=(R,r,x,y,z,m)=>{const g=new THREE.TorusGeometry(R,r,12,36);g.rotateY(Math.PI/2);g.translate(x,y,z);return[g,m];};
+const kringZ=(R,r,x,y,z,m)=>{const g=new THREE.TorusGeometry(R,r,12,36);g.translate(x,y,z);return[g,m];};
+const kblade=(fn,t,z0,m)=>{const sh=new THREE.Shape();fn(sh);const b=t*.3,g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.0004,t-2*b),bevelEnabled:true,bevelThickness:b,bevelSize:b*.9,bevelSegments:3,curveSegments:40});
+  g.translate(0,0,-(t-2*b)/2);g.rotateY(Math.PI/2);g.translate(0,0,z0);return[g,m];};
+function knifeGeo(key){
+  const B=GM.blade,ST=GM.steel,PO=GM.poly,WO=GM.wood,SI=GM.silver,P=[],rings=(z0,n,r,m)=>{for(let i=0;i<n;i++)P.push(kcyl(r,.0035,0,0,z0+i*.0125,m));};
+  if(key==='k_bay'){
+    P.push(kblade(s=>{s.moveTo(0,.018);s.lineTo(.13,.018);s.bezierCurveTo(.17,.018,.2,.011,.225,-.001);s.bezierCurveTo(.2,-.01,.17,-.018,.13,-.018);s.lineTo(0,-.018);s.closePath();},.0042,-.006,B));
+    P.push(kblade(s=>{s.moveTo(.012,.0035);s.lineTo(.17,.0035);s.lineTo(.17,-.0035);s.lineTo(.012,-.0035);s.closePath();},.0054,-.006,ST)); // markaziy bo'lak (fuller)
+    P.push(kcx(.0045,.07,0,0,-.004,ST),kringZ(.0115,.0028,0,-.006,-.002,ST));
+    P.push(kcap(.0172,.078,0,0,.05,PO));rings(.028,4,.0178,ST);P.push(ksph(.0152,0,0,.113,ST,1,1,.8));}
+  else if(key==='k_kar'){
+    P.push(kblade(s=>{s.moveTo(0,.016);s.bezierCurveTo(.055,.016,.105,-.004,.128,-.062);s.bezierCurveTo(.131,-.075,.132,-.088,.13,-.098);s.bezierCurveTo(.118,-.052,.07,-.012,0,-.012);s.closePath();},.0042,-.004,B));
+    P.push(kcap(.0148,.058,0,.002,.046,PO));rings(.03,3,.0154,ST);P.push(kringX(.0235,.0042,0,-.021,.102,ST));P.push(kcx(.0042,.03,0,0,-.002,ST));}
+  else if(key==='k_fly'){
+    P.push(kblade(s=>{s.moveTo(0,.016);s.lineTo(.1,.016);s.bezierCurveTo(.15,.016,.18,.008,.2,-.004);s.bezierCurveTo(.17,-.011,.14,-.016,.1,-.016);s.lineTo(0,-.016);s.closePath();},.0036,-.004,B));
+    for(const sx of[-1,1]){P.push(kcap(.0085,.082,sx*.0105,0,.052,SI,.55,1.3));P.push(kcx(.0038,.006,sx*.013,0,-.001,ST));P.push(kcx(.0034,.006,sx*.013,.003,.1,ST));}
+    P.push(kcx(.0042,.032,0,0,-.001,ST));}
+  else if(key==='k_hunt'){
+    P.push(kblade(s=>{s.moveTo(0,.017);s.lineTo(.1,.017);s.bezierCurveTo(.14,.016,.175,.01,.2,-.004);s.bezierCurveTo(.185,-.028,.15,-.036,.1,-.034);s.bezierCurveTo(.06,-.032,.025,-.026,0,-.02);s.closePath();},.0052,-.01,B));
+    P.push(kcx(.0065,.052,0,-.003,-.008,ST));P.push(kcap(.0175,.082,0,0,.046,WO));for(const z of[.03,.062])P.push(kcx(.0042,.04,0,0,z,ST));P.push(ksph(.0165,0,0,.108,ST,1,1,.8));}
+  else if(key==='k_flip'){
+    P.push(kblade(s=>{s.moveTo(0,.018);s.lineTo(.105,.018);s.bezierCurveTo(.145,.018,.178,.01,.2,-.004);s.bezierCurveTo(.17,-.011,.14,-.018,.1,-.018);s.lineTo(0,-.018);s.closePath();},.0038,-.004,B));
+    for(const sx of[-1,1])P.push(kcap(.0092,.092,sx*.0098,0,.054,ST,.52,1.5));
+    P.push(kcx(.0044,.03,0,0,-.001,ST),kcx(.0034,.007,.0,.0185,.006,ST),kcx(.0034,.007,.0,-.008,.1,ST));}
+  else if(key==='k_tanto'){
+    P.push(kblade(s=>{s.moveTo(0,.021);s.lineTo(.2,.021);s.lineTo(.222,.01);s.lineTo(.188,-.004);s.lineTo(.178,-.021);s.lineTo(0,-.021);s.closePath();},.0058,-.006,B));
+    P.push(kblade(s=>{s.moveTo(.012,.0045);s.lineTo(.16,.0045);s.lineTo(.16,-.0045);s.lineTo(.012,-.0045);s.closePath();},.0066,-.006,ST));
+    P.push(kcx(.0052,.054,0,0,-.004,ST),kcap(.0168,.08,0,0,.048,PO));rings(.028,4,.0174,ST);P.push(ksph(.0148,0,0,.11,ST,1,1,.8));}
+  else if(key==='k_dag'){
+    P.push(kblade(s=>{s.moveTo(0,.017);s.bezierCurveTo(.03,.022,.08,.014,.14,0);s.bezierCurveTo(.08,-.014,.03,-.022,0,-.017);s.closePath();},.006,-.012,B));
+    P.push(kblade(s=>{s.moveTo(0,.004);s.lineTo(.115,.0006);s.lineTo(.115,-.0006);s.lineTo(0,-.004);s.closePath();},.0072,-.012,ST));
+    P.push(kcap(.0105,.07,0,0,.02,PO,1,1));{const g=new THREE.CapsuleGeometry(.0112,.07,8,24);g.rotateZ(Math.PI/2);g.translate(0,0,.022);P.length--;P.push([g,PO]);}
+    P.push(kcap(.012,.012,0,0,-.004,ST),kcx(.0035,.082,0,.0,.022,ST));}
+  else if(key==='k_kuk'){
+    P.push(kblade(s=>{s.moveTo(0,.014);s.bezierCurveTo(.07,.012,.15,.018,.235,-.006);s.bezierCurveTo(.236,-.012,.234,-.016,.228,-.021);s.bezierCurveTo(.2,-.052,.1,-.054,.0,-.022);s.closePath();},.0062,-.006,B));
+    P.push(kcx(.0062,.05,0,-.004,-.007,ST));P.push(kcap(.0175,.078,0,0,.046,WO));P.push(kcx(.0042,.04,0,0,.03,ST),kcx(.0042,.04,0,0,.062,ST));P.push(ksph(.0178,0,0,.108,ST,1,1,.9));}
+  else { // taktik (drop point)
+    P.push(kblade(s=>{s.moveTo(0,.019);s.lineTo(.115,.019);s.bezierCurveTo(.155,.019,.19,.012,.215,-.002);s.bezierCurveTo(.185,-.011,.15,-.019,.11,-.019);s.lineTo(0,-.019);s.closePath();},.0044,-.004,B));
+    P.push(kcx(.0055,.052,0,0,-.002,ST),kcap(.0165,.08,0,0,.05,PO));rings(.03,4,.0172,ST);P.push(ksph(.0146,0,0,.112,ST,1,1,.8));}
+  const out={parts:[],len:.24};for(const[g,m]of P){planarUV(g,5);out.parts.push([g,m]);}return out;}
 function gunGeo(key){
   if(gunCache[key])return gunCache[key];
+  if(/^k/.test(key))return gunCache[key]=knifeGeo(key);
   if(window.ASSET&&ASSET.guns&&ASSET.guns[key])return gunCache[key]=modelGeo(key);
   const by={},m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),one=V(1,1,1);let minZ=0;
   for(const p of GP[key]){let g;
