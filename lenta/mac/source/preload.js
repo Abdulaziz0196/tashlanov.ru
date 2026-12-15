@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('vpn', {
   on: cb => ipcRenderer.on('ev', (e, name, data) => cb(name, data)),
   setPref: (k, v) => ipcRenderer.send('pref', k, v),
   open: u => ipcRenderer.send('open', u),
-  system: v => ipcRenderer.send('system', v)
+  system: v => ipcRenderer.send('system', v),
+  servers: t => ipcRenderer.send('servers', t)
 });

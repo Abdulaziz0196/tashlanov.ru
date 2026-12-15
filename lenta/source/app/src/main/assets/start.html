@@ -194,6 +194,12 @@ textarea.inp{height:96px;padding:11px 13px;resize:vertical;font:12px/1.4 ui-mono
   <div class="card">
     <div class="ch"><span class="ic"><svg class="i"><use href="#i-shield"/></svg></span><h2>Ulanish usuli</h2></div>
     <div class="seg" id="mode" style="grid-template-columns:repeat(4,1fr)"><button data-m="auto">Avto</button><button data-m="tor">Tor</button><button data-m="proxy">O‘z proksim</button><button data-m="direct">To‘g‘ridan</button></div>
+    <div id="svbox" style="display:none;flex-direction:column;gap:10px">
+      <div class="lb">Serverlarim (ixtiyoriy — eng tez va barqaror yo‘l)</div>
+      <textarea class="inp" id="sv" placeholder="ss://… (har qatorda bittadan, 2 ta bo‘lsa ham bo‘ladi)" autocapitalize="off" spellcheck="false"></textarea>
+      <button class="btn2" id="svsave">Serverlarni saqlash</button>
+      <p class="note">Serveringiz ishlasa, ilova boshqa proksilarni umuman ishlatmaydi: Instagram va YouTube faqat shu server orqali ochiladi. Ishlamasa — o‘zi avtomatik rejimga qaytadi.</p>
+    </div>
     <p class="note" id="n-auto">Tavsiya etiladi. Ilova ommaviy bepul proksilarni o‘zi topadi va tekshiradi, ishlamay qolsa boshqasiga o‘zi o‘tadi — Telegram’dagi kabi.</p>
     <p class="note" id="n-tor">Server kerak emas — ilova ichidagi Tor ko‘priklar orqali ulanadi. Ko‘prik osilib qolsa, ilova o‘zi keyingisiga o‘tadi. Birinchi ulanish 30–120 soniya, keyingilari tezroq.</p>
     <div id="brbox" style="display:flex;flex-direction:column;gap:10px">
@@ -252,7 +258,7 @@ textarea.inp{height:96px;padding:11px 13px;resize:vertical;font:12px/1.4 ui-mono
 'use strict';
 var $=function(s){return document.querySelector(s)};
 var N=window.Native||{ // brauzerda sinash uchun
-  _c:{version:'5.6',noads:true,bgplay:true,autoscroll:true,font:true,svc:'ig',ytDirect:1,sound:true,proxy:'',user:'',pass:'',theme:'gold',zoom:100,auto:true,proxyOk:true,mode:'auto',eco:true,torReady:false},
+  _c:{version:'5.7',noads:true,bgplay:true,autoscroll:true,font:true,svc:'ig',ytDirect:1,sound:true,proxy:'',servers:'',user:'',pass:'',theme:'gold',zoom:100,auto:true,proxyOk:true,mode:'auto',eco:true,torReady:false},
   setBridges:function(t){return (t.match(/^(webtunnel|obfs4|snowflake|meek_lite) /gm)||[]).length},nextBridge:function(){},
   connect:function(){if(this._t)return;if(C.mode==='auto'){var t=0;this._t=setInterval(function(){t+=23;var f=t>200?1+Math.floor((t-200)/60):0;window.onPx(Math.min(t,480),480,f);if(f>=2){clearInterval(N._t);N._ready=true;window.onPxReady()}},250);return}var p=0,tags=['conn_pt','handshake','loading_status','loading_descriptors','circuit_create','done'];this._t=setInterval(function(){p=Math.min(100,p+Math.ceil(Math.random()*14));window.onTor(p,tags[Math.min(5,Math.floor(p/20))],'WebTunnel',1,4);if(p>=100){clearInterval(N._t);N._ready=true;window.onTorReady()}},300)},
   config:function(){return JSON.stringify(this._c)},save:function(j){this._c=JSON.parse(j)},
@@ -267,7 +273,7 @@ var TAGS={starting:'Tor ishga tushmoqda',conn_pt:'Ko‘prikka ulanmoqda',conn_do
 function prog(){var on=C.mode==='tor'||C.mode==='auto',pg=$('#prog');pg.hidden=!on;if(!on)return;
   $('#pbar').style.width=Math.max(4,torPct)+'%';$('#ppct').textContent=torPct+'%';pg.classList.toggle('done',torReady);if(torReady)$('#ptxt').textContent='Ulandi — ochishingiz mumkin'}
 function modeUI(){[].forEach.call(document.querySelectorAll('#mode button'),function(b){b.classList.toggle('on',b.dataset.m===C.mode)});
-  $('#pxbox').style.display=C.mode==='proxy'?'flex':'none';$('#brbox').style.display=C.mode==='tor'?'flex':'none';$('#n-tor').hidden=C.mode!=='tor';$('#n-auto').hidden=C.mode!=='auto';$('#n-direct').hidden=C.mode!=='direct';prog();baseStatus()}
+  $('#pxbox').style.display=C.mode==='proxy'?'flex':'none';$('#brbox').style.display=C.mode==='tor'?'flex':'none';$('#svbox').style.display=C.mode==='auto'?'flex':'none';$('#n-tor').hidden=C.mode!=='tor';$('#n-auto').hidden=C.mode!=='auto';$('#n-direct').hidden=C.mode!=='direct';prog();baseStatus()}
 function save(){N.save(JSON.stringify(C))}
 function paint(){var t=TH.filter(function(x){return x[0]===C.theme})[0]||TH[1],r=document.documentElement.style;
   r.setProperty('--bg',t[2]);r.setProperty('--ac',t[3]);r.setProperty('--ln',t[4]);r.setProperty('--s1',t[5]);r.setProperty('--line',t[6]);r.setProperty('--s2',t[6]);
@@ -305,6 +311,7 @@ $('#word').innerHTML='Lenta'.split('').map(function(c,i){return '<span style="an
 // boshqaruv elementlari
 $('#themes').innerHTML=TH.map(function(t){return '<button class="th" data-t="'+t[0]+'"><i style="background:linear-gradient(135deg,'+t[3]+','+t[4]+' 55%,'+t[5]+')"></i>'+t[1]+'</button>'}).join('');
 $('#themes').addEventListener('click',function(e){var b=e.target.closest('.th');if(!b)return;C.theme=b.dataset.t;paint();save()});
+$('#sv').value=C.servers||'';$('#svsave').addEventListener('click',function(){C.servers=$('#sv').value.trim();save();var b=this;b.textContent='Saqlandi ✓';setTimeout(function(){b.textContent='Serverlarni saqlash'},1500)});
 $('#px').value=C.proxy;$('#pu').value=C.user;$('#pp').value=C.pass;$('#zoom').value=C.zoom;$('#zv').textContent=C.zoom+'%';$('#auto').classList.toggle('on',!!C.auto);
 ['px','pu','pp'].forEach(function(id){$('#'+id).addEventListener('change',function(){C.proxy=$('#px').value.trim();C.user=$('#pu').value.trim();C.pass=$('#pp').value;save();baseStatus();$('#res').innerHTML=''})});
 $('#zoom').addEventListener('input',function(){C.zoom=+this.value;$('#zv').textContent=C.zoom+'%';save()});

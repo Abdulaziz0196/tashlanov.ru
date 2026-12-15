@@ -164,12 +164,19 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** O'z serverlar (ss://...) bo'lsa — avtomatik rejim avval o'shalarga ulanadi. */
+    private void startPx() {
+        px.setServers(sp.getString("servers", ""));
+        px.start();
+    }
+
     class Bridge {
         @JavascriptInterface
         public String config() {
             JSONObject o = new JSONObject();
             try {
                 o.put("proxy", sp.getString("proxy", ""));
+                o.put("servers", sp.getString("servers", ""));
                 o.put("user", sp.getString("user", ""));
                 o.put("pass", sp.getString("pass", ""));
                 o.put("theme", sp.getString("theme", "gold"));
@@ -198,6 +205,7 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject(json);
                 sp.edit()
                         .putString("proxy", o.optString("proxy", "").trim())
+                        .putString("servers", o.optString("servers", "").trim())
                         .putString("user", o.optString("user", ""))
                         .putString("pass", o.optString("pass", ""))
                         .putString("theme", o.optString("theme", "gold"))
@@ -267,7 +275,7 @@ public class MainActivity extends Activity {
 
     void startEngine() {
         String m = mode();
-        if (m.equals("auto")) px.start();
+        if (m.equals("auto")) startPx();
         else if (m.equals("tor")) tor.start();
     }
 
@@ -279,7 +287,7 @@ public class MainActivity extends Activity {
             boolean yt = svc().equals("yt");
             // YouTube: to'g'ridan-to'g'ri yo'l ishlasa — proksini kutmaymiz
             boolean okToOpen = yt ? px.youtubeReady() : px.isReady();
-            if (!okToOpen) { pendingOpen = true; px.start(); home("onWait()"); return; }
+            if (!okToOpen) { pendingOpen = true; startPx(); home("onWait()"); return; }
             final int port = px.port();
             try {
                 ProxyConfig cfg = new ProxyConfig.Builder().addProxyRule("http://127.0.0.1:" + port).build();
